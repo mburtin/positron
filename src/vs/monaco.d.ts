@@ -8190,6 +8190,8 @@ declare namespace monaco.languages {
 	 * and peek definition features.
 	 */
 	export interface DefinitionProvider {
+		/** Run this provider only when regular definition providers return no locations. */
+		readonly isFallback?: boolean;
 		/**
 		 * Provide the definition of the symbol at the given position and document.
 		 */
