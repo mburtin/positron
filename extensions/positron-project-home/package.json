@@ -1,0 +1,107 @@
+{
+	"name": "positron-project-home",
+	"displayName": "%displayName%",
+	"description": "%description%",
+	"version": "0.0.1",
+	"publisher": "positron",
+	"private": true,
+	"license": "MIT",
+	"engines": {
+		"vscode": "^1.74.0"
+	},
+	"main": "./out/extension.js",
+	"extensionKind": ["ui"],
+	"enabledApiProposals": [
+		"quickPickSortByLabel"
+	],
+	"activationEvents": [
+		"onWebviewPanel:positron.projectHome",
+		"onStartupFinished"
+	],
+	"capabilities": {
+		"virtualWorkspaces": true,
+		"untrustedWorkspaces": {
+			"supported": true
+		}
+	},
+	"contributes": {
+		"commands": [
+			{
+				"command": "positron.projectHome.open",
+				"title": "%command.home%",
+				"category": "Positron",
+				"icon": "$(home)",
+				"actionBarOptions": {
+					"controlType": "button",
+					"displayTitle": true,
+					"border": true
+				}
+			},
+			{
+				"command": "positron.projectHome.showTasks",
+				"title": "%command.tasks%",
+				"category": "Positron",
+				"icon": "$(checklist)",
+				"actionBarOptions": {
+					"controlType": "button",
+					"displayTitle": true,
+					"badge": "positronProjectHome.openTaskCount",
+					"badgeWarning": "positronProjectHome.hasOverdueTasks"
+				}
+			},
+			{
+				"command": "positron.projectHome.deleteTask",
+				"title": "%command.deleteTask%"
+			},
+			{
+				"command": "positron.projectHome.clearDueDate",
+				"title": "%command.clearDueDate%"
+			}
+		],
+		"menus": {
+			"commandPalette": [
+				{
+					"command": "positron.projectHome.deleteTask",
+					"when": "false"
+				},
+				{
+					"command": "positron.projectHome.clearDueDate",
+					"when": "false"
+				}
+			],
+			"webview/context": [
+				{
+					"command": "positron.projectHome.clearDueDate",
+					"when": "webviewId == 'positron.projectHome' && projectHomeCanClearDueDate",
+					"group": "navigation@1"
+				},
+				{
+					"command": "positron.projectHome.deleteTask",
+					"when": "webviewId == 'positron.projectHome' && projectHomeTaskAction",
+					"group": "navigation@2"
+				}
+			],
+			"topActionBar/center": [
+				{
+					"command": "positron.projectHome.open",
+					"group": "navigation@1"
+				},
+				{
+					"command": "positron.projectHome.showTasks",
+					"group": "navigation@2",
+					"when": "workspaceFolderCount > 0"
+				}
+			]
+		},
+		"jsonValidation": [
+			{
+				"fileMatch": ["**/.nlm-studio/project-home.json", "**/.positron/project-home.json"],
+				"url": "./schemas/project-home.schema.json"
+			},
+			{
+				"fileMatch": "**/.nlm-studio/project-home-layout.json",
+				"url": "./schemas/project-home-layout.schema.json"
+			}
+		]
+	}
+}

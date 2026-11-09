@@ -1,0 +1,8 @@
+{
+	"displayName": "Project Home",
+	"description": "A dashboard for the current Positron project.",
+	"command.home": "Home",
+	"command.tasks": "Tasks",
+	"command.deleteTask": "Delete Task",
+	"command.clearDueDate": "Clear Due Date"
+}

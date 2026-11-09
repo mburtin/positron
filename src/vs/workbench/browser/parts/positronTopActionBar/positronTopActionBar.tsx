@@ -10,10 +10,14 @@ import './positronTopActionBar.css';
 import { useEffect, useState } from 'react';
 
 // Other dependencies.
+import { Codicon } from '../../../../base/common/codicons.js';
 import { Event } from '../../../../base/common/event.js';
 import { DisposableStore } from '../../../../base/common/lifecycle.js';
+import { isNative } from '../../../../base/common/platform.js';
+import { positronClassNames } from '../../../../base/common/positronUtilities.js';
+import { BrowserViewCommandId } from '../../../../platform/browserView/common/browserView.js';
 import { CommandCenter } from '../../../../platform/commandCenter/common/commandCenter.js';
-import { MenuId } from '../../../../platform/actions/common/actions.js';
+import { MenuId, MenuRegistry } from '../../../../platform/actions/common/actions.js';
 import { PositronActionBar } from '../../../../platform/positronActionBar/browser/positronActionBar.js';
 // The menu hooks are shared with the Positron notebook action bars.
 import { useMenu } from '../../../contrib/positronNotebook/browser/useMenu.js';
@@ -21,7 +25,6 @@ import { useMenuActions } from '../../../contrib/positronNotebook/browser/useMen
 import { ActionBarRegion } from '../../../../platform/positronActionBar/browser/components/actionBarRegion.js';
 import { ActionBarSeparator } from '../../../../platform/positronActionBar/browser/components/actionBarSeparator.js';
 import { ActionBarCommandButton } from '../../../../platform/positronActionBar/browser/components/actionBarCommandButton.js';
-import { NavigateBackwardsAction, NavigateForwardAction } from '../editor/editorActions.js';
 import { PositronActionBarContextProvider } from '../../../../platform/positronActionBar/browser/positronActionBarContext.js';
 import { TopActionBarNewMenu } from './components/topActionBarNewMenu.js';
 import { TopActionBarOpenMenu } from './components/topActionBarOpenMenu.js';
@@ -36,14 +39,14 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { LayoutSettings } from '../../../services/layout/browser/layoutService.js';
 import { usePositronConfiguration } from '../../../../base/browser/positronReactHooks.js';
 import { usePositronReactServicesContext } from '../../../../base/browser/positronReactRendererContext.js';
+import { IExtensionService } from '../../../services/extensions/common/extensions.js';
 
 // Constants.
 const kHorizontalPadding = 4;
 const kCenterUIBreak = 600;
 const kFulllCenterUIBreak = 765;
 const SAVE_ALL = SAVE_ALL_COMMAND_ID;
-const NAV_BACK = NavigateBackwardsAction.ID;
-const NAV_FORWARD = NavigateForwardAction.ID;
+const PROJECT_HOME_COMMAND = 'positron.projectHome.open';
 
 /**
  * IPositronTopActionBarContainer interface.
@@ -76,6 +79,7 @@ export const PositronTopActionBar = (props: PositronTopActionBarProps) => {
 	// Context hooks.
 	const services = usePositronReactServicesContext();
 	const contextKeyService = services.contextKeyService;
+	const extensionService = services.get(IExtensionService);
 
 	// State hooks.
 	const [showCenterUI, setShowCenterUI] = useState(
@@ -84,6 +88,11 @@ export const PositronTopActionBar = (props: PositronTopActionBarProps) => {
 	const [showFullCenterUI, setShowFullCenterUI] = useState(
 		props.positronTopActionBarContainer.width > kFulllCenterUIBreak
 	);
+	const [extensionsRegistered, setExtensionsRegistered] = useState(false);
+
+	useEffect(() => {
+		void extensionService.whenInstalledExtensionsRegistered().then(setExtensionsRegistered);
+	}, [extensionService]);
 
 	// Elements of the top action bar that can be hidden by an extension.
 	const visibility = useTopActionBarVisibility();
@@ -96,10 +105,31 @@ export const PositronTopActionBar = (props: PositronTopActionBarProps) => {
 	const rightMenu = useMenu(MenuId.PositronTopActionBarRight, contextKeyService);
 	const rightActions = useMenuActions(rightMenu);
 
+	// Defer the search box until we know whether Home is contributed.
+	// Read the registry directly because the React menu snapshot updates asynchronously.
+	const showCommandCenter = visibility.commandCenter && extensionsRegistered && !MenuRegistry.getCommand(PROJECT_HOME_COMMAND);
+
 	// When the title bar hosts the command center, suppress the center region here to avoid duplication.
 	const commandCenterInTitleBar = usePositronConfiguration<boolean>(LayoutSettings.COMMAND_CENTER) === true;
-	const showCenterBuiltins = showCenterUI && !commandCenterInTitleBar && (visibility.navigation || visibility.commandCenter);
-	const showCenterRegion = showCenterBuiltins || hasTopActionBarActions(centerActions);
+	const showBrowserButton = isNative && showFullCenterUI && visibility.navigation;
+	const showCenterBuiltins = showCenterUI && !commandCenterInTitleBar && (showBrowserButton || showCommandCenter);
+	const hasCenterActions = hasTopActionBarActions(centerActions);
+	const showCenterRegion = showCenterBuiltins || hasCenterActions;
+	// Keep the browser button next to the contributed actions when they replace the command center.
+	const replaceCommandCenter = showCenterBuiltins && !showCommandCenter && hasCenterActions;
+	const browserButton = showBrowserButton && (
+		<ActionBarCommandButton
+			ariaLabel={CommandCenter.title(BrowserViewCommandId.Open)}
+			commandId={BrowserViewCommandId.Open}
+			icon={Codicon.globe}
+		/>
+	);
+	const contributedCenterActions = (
+		<TopActionBarContributedActions
+			actionGroups={centerActions}
+			contextKeyService={contextKeyService}
+		/>
+	);
 
 	// When the left region's built-in actions are hidden, don't render a leading separator for the
 	// actions contributed by extensions.
@@ -124,7 +154,7 @@ export const PositronTopActionBar = (props: PositronTopActionBarProps) => {
 	return (
 		<PositronTopActionBarContextProvider {...props}>
 			<PositronActionBarContextProvider {...props}>
-				<div className='top-action-bar-container'>
+				<div className={positronClassNames('top-action-bar-container', { 'replace-command-center': replaceCommandCenter })}>
 					<PositronActionBar
 						borderBottom={false}
 						paddingLeft={kHorizontalPadding}
@@ -149,28 +179,15 @@ export const PositronTopActionBar = (props: PositronTopActionBarProps) => {
 							/>
 						</ActionBarRegion>
 						{showCenterRegion && (
-							<ActionBarRegion location='center'>
-								{showCenterBuiltins && (
+							<ActionBarRegion gap={6} location='center'>
+								{showCenterBuiltins && !replaceCommandCenter && (
 									<PositronActionBar nestedActionBar={true}>
 										{showFullCenterUI && (
 											<ActionBarRegion justify='right' location='left' width={60}>
-												{visibility.navigation && (
-													<>
-														<ActionBarCommandButton
-															ariaLabel={CommandCenter.title(NAV_BACK)}
-															commandId={NAV_BACK}
-															icon={ThemeIcon.fromId('chevron-left')}
-														/>
-														<ActionBarCommandButton
-															ariaLabel={CommandCenter.title(NAV_FORWARD)}
-															commandId={NAV_FORWARD}
-															icon={ThemeIcon.fromId('chevron-right')}
-														/>
-													</>
-												)}
+												{browserButton}
 											</ActionBarRegion>
 										)}
-										{visibility.commandCenter && (
+										{showCommandCenter && (
 											<ActionBarRegion location='center'>
 												<TopActionBarCommandCenter />
 											</ActionBarRegion>
@@ -180,10 +197,8 @@ export const PositronTopActionBar = (props: PositronTopActionBarProps) => {
 										)}
 									</PositronActionBar>
 								)}
-								<TopActionBarContributedActions
-									actionGroups={centerActions}
-									contextKeyService={contextKeyService}
-								/>
+								{replaceCommandCenter && browserButton}
+								{contributedCenterActions}
 							</ActionBarRegion>
 						)}
 						<ActionBarRegion gap={6} location='right'>
