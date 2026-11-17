@@ -51,6 +51,10 @@ import { IHostService } from '../../../services/host/browser/host.js';
 import { IWorkspaceTrustManagementService } from '../../../../platform/workspace/common/workspaceTrust.js';
 import { assertTaskWorkspaceTrust, TaskWorkspaceTrustError } from '../../tasks/common/taskSystem.js';
 
+// --- Start Positron ---
+import { applyStandardPromptEnvironment, STANDARD_PROMPT_SETTING_KEY } from '../common/positronTerminalConfiguration.js';
+// --- End Positron ---
+
 const enum ProcessConstants {
 	/**
 	 * The amount of time to consider terminal errors to be related to the launch.
@@ -542,6 +546,11 @@ export class TerminalProcessManager extends Disposable implements ITerminalProce
 			this._logService.debug(`Profile environment resolved with ${Object.keys(baseEnv).length} variables`);
 		}
 		const env = await terminalEnvironment.createTerminalEnvironment(shellLaunchConfig, envFromConfigValue, variableResolver, this._productService.version, this._terminalConfigurationService.config.detectLocale, baseEnv);
+		// --- Start Positron ---
+		// Tell the shell integration scripts whether to replace the user's prompt customizations
+		// with a standard prompt
+		applyStandardPromptEnvironment(env, this._configurationService.getValue<boolean>(STANDARD_PROMPT_SETTING_KEY) === true);
+		// --- End Positron ---
 		this._logService.debug(`Terminal environment created with ${Object.keys(env).length} variables: ${Object.keys(env).sort().join(', ')}`);
 		this._environmentVariableCollectionListener.clear();
 		if (!this._isDisposed && shouldUseEnvironmentVariableCollection(shellLaunchConfig)) {
