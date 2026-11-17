@@ -31,7 +31,6 @@ import { TopActionBarOpenMenu } from './components/topActionBarOpenMenu.js';
 import { TopActionBarCommandCenter } from './components/topActionBarCommandCenter.js';
 import { PositronTopActionBarContextProvider } from './positronTopActionBarContext.js';
 import { TopActionBarCustomFolderMenu } from './components/topActionBarCustomFolderMenu.js';
-import { TopActionBarSessionPicker } from './components/topActionBarSessionPicker.js';
 import { TopActionBarQuartoBooks } from './components/topActionBarQuartoBooks.js';
 import { useTopActionBarVisibility } from './positronTopActionBarVisibility.js';
 import { hasTopActionBarActions, TopActionBarContributedActions } from './components/topActionBarContributedActions.js';
@@ -181,8 +180,6 @@ export const PositronTopActionBar = (props: PositronTopActionBarProps) => {
 						</ActionBarRegion>
 						{showCenterRegion && (
 							<ActionBarRegion gap={6} location='center'>
-								{/* Outside both browser button placements, so that switching between them does not remount it. */}
-								{showCenterBuiltins && showBrowserButton && <TopActionBarQuartoBooks />}
 								{showCenterBuiltins && !replaceCommandCenter && (
 									<PositronActionBar nestedActionBar={true}>
 										{showFullCenterUI && (
@@ -205,7 +202,7 @@ export const PositronTopActionBar = (props: PositronTopActionBarProps) => {
 							</ActionBarRegion>
 						)}
 						<ActionBarRegion gap={6} location='right'>
-							{visibility.sessionPicker && <TopActionBarSessionPicker />}
+							{showCenterBuiltins && showBrowserButton && <TopActionBarQuartoBooks />}
 							{showCenterUI && visibility.customFolderMenu && <TopActionBarCustomFolderMenu />}
 							<TopActionBarContributedActions
 								actionGroups={rightActions}
