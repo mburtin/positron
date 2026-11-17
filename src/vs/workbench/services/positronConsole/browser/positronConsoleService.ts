@@ -47,7 +47,7 @@ import { RuntimeItemStartupFailure } from './classes/runtimeItemStartupFailure.j
 import { ActivityItem, ActivityItemOutput, RuntimeItemActivity } from './classes/runtimeItemActivity.js';
 import { ActivityItemInput, ActivityItemInputState } from './classes/activityItemInput.js';
 import { ActivityItemStream, ActivityItemStreamType } from './classes/activityItemStream.js';
-import { CONSOLE_TABS_ENABLED_SETTING_ID, CodeSubmissionResult, DidNavigateInputHistoryUpEventArgs, FocusInputOptions, IConsoleFindWidget, IConsoleFindWidgetFactory, IPositronConsoleInstance, IPositronConsoleService, POSITRON_CONSOLE_VIEW_ID, PositronConsoleState, SessionAttachMode } from './interfaces/positronConsoleService.js';
+import { CONSOLE_TABS_ENABLED_SETTING_ID, CONSOLE_TABS_LOCATION_SETTING_ID, CodeSubmissionResult, DidNavigateInputHistoryUpEventArgs, FocusInputOptions, IConsoleFindWidget, IConsoleFindWidgetFactory, IPositronConsoleInstance, IPositronConsoleService, POSITRON_CONSOLE_VIEW_ID, PositronConsoleState, SessionAttachMode } from './interfaces/positronConsoleService.js';
 import { ILanguageRuntimeExit, ILanguageRuntimeInfo, ILanguageRuntimeMessage, ILanguageRuntimeMessageError, ILanguageRuntimeMessageOutput, ILanguageRuntimeMessageOutputData, ILanguageRuntimeMessageUpdateOutput, ILanguageRuntimeMetadata, LanguageRuntimeSessionMode, RuntimeCodeExecutionMode, RuntimeCodeFragmentStatus, RuntimeErrorBehavior, RuntimeExitReason, RuntimeOnlineState, RuntimeOutputKind, RuntimeState, RUNTIME_CODE_INCOMPLETE_ERROR, RUNTIME_EXECUTION_CANCELLED_ERROR, formatLanguageRuntimeMetadata, formatLanguageRuntimeSession } from '../../languageRuntime/common/languageRuntimeService.js';
 import { ILanguageRuntimeSession, IRuntimeSessionMetadata, IRuntimeSessionService, IRuntimeSessionStartReason, RuntimeStartMode, SessionStartReasonId } from '../../runtimeSession/common/runtimeSessionService.js';
 import { UiFrontendEvent } from '../../languageRuntime/common/positronUiComm.js';
@@ -376,6 +376,17 @@ configurationRegistry.registerConfiguration({
 			type: 'boolean',
 			default: true,
 			markdownDescription: localize('positron.console.tabs.enabled', "Controls whether console tabs display as a list to the side of the console. When this is disabled a dropdown will display instead."),
+		},
+		// Which side of the console the tab list is on
+		[CONSOLE_TABS_LOCATION_SETTING_ID]: {
+			type: 'string',
+			enum: ['left', 'right'],
+			enumDescriptions: [
+				localize('positron.console.tabs.location.left', "Show the console tabs to the left of the console."),
+				localize('positron.console.tabs.location.right', "Show the console tabs to the right of the console."),
+			],
+			default: 'right',
+			description: localize('positron.console.tabs.location', "Controls the location of the console tabs."),
 		},
 		// Whether to show Assistant-powered actions (Fix, Explain) on console errors
 		'console.assistantActions.enabled': {

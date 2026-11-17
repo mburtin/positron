@@ -29,6 +29,11 @@ export const POSITRON_CONSOLE_VIEW_ID = 'workbench.panel.positronConsole';
 export const CONSOLE_TABS_ENABLED_SETTING_ID = 'console.tabs.enabled';
 
 /**
+ * The setting that puts the console tab list on the left or the right of the console.
+ */
+export const CONSOLE_TABS_LOCATION_SETTING_ID = 'console.tabs.location';
+
+/**
  * PositronConsoleState enumeration.
  */
 export const enum PositronConsoleState {

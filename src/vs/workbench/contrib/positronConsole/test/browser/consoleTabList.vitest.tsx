@@ -65,7 +65,7 @@ describe('ConsoleTabList', () => {
 	it('draws the themed Positron scrollbar on the session list', () => {
 		rtl.render(
 			<PositronConsoleContextProvider>
-				<ConsoleTabList height={160} width={200} />
+				<ConsoleTabList compact={false} height={160} width={200} />
 			</PositronConsoleContextProvider>
 		);
 		expect(screen.getByRole('tablist')).toHaveClass('positron-scrollbar');
@@ -76,7 +76,7 @@ describe('ConsoleTabList', () => {
 		addConsoleInstance('tab-list-2');
 		rtl.render(
 			<PositronConsoleContextProvider>
-				<ConsoleTabList height={400} width={200} />
+				<ConsoleTabList compact={false} height={400} width={200} />
 			</PositronConsoleContextProvider>
 		);
 		const user = userEvent.setup();

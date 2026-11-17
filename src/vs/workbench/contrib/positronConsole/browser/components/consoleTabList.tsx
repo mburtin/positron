@@ -8,7 +8,7 @@ import './consoleTabList.css';
 import '../../../../../base/browser/ui/positronComponents/positronScrollbar.css';
 
 // React.
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 // Other dependencies.
 import { ConsoleTab } from './consoleTab.js';
@@ -22,6 +22,7 @@ import { consoleHideTabsTitle, IConsoleTabsCommandOptions, PositronConsoleTabsCo
 
 // ConsoleTabListProps interface.
 interface ConsoleTabListProps {
+	readonly compact: boolean;
 	readonly width: number;
 	readonly height: number;
 }
@@ -37,26 +38,6 @@ export const ConsoleTabList = (props: ConsoleTabListProps) => {
 	// one tab to the next show the next name instantly instead of waiting out the
 	// hover delay again.
 	const hoverManager = usePositronHoverManager();
-
-	// The sessions whose tab has no room left for its name. Names are hidden on
-	// every tab as soon as one of them runs out of room, so that the list
-	// collapses to icons all at once instead of tab by tab.
-	const [sessionsWithHiddenName, setSessionsWithHiddenName] = useState<ReadonlySet<string>>(() => new Set());
-	const handleSessionNameHiddenChange = useCallback((sessionId: string, hidden: boolean) => {
-		setSessionsWithHiddenName(current => {
-			if (current.has(sessionId) === hidden) {
-				return current;
-			}
-			const updated = new Set(current);
-			if (hidden) {
-				updated.add(sessionId);
-			} else {
-				updated.delete(sessionId);
-			}
-			return updated;
-		});
-	}, []);
-	const hideSessionNames = sessionsWithHiddenName.size > 0;
 
 	// Sort console sessions by created time, oldest to newest
 	const consoleInstances = Array.from(positronConsoleContext.positronConsoleInstances.values()).sort((a, b) => {
@@ -226,12 +207,11 @@ export const ConsoleTabList = (props: ConsoleTabListProps) => {
 			{consoleInstances.map((positronConsoleInstance) =>
 				<ConsoleTab
 					key={positronConsoleInstance.sessionId}
-					hideSessionName={hideSessionNames}
+					compact={props.compact}
 					hoverManager={hoverManager}
 					positronConsoleInstance={positronConsoleInstance}
 					width={props.width}
 					onChangeSession={() => handleChangeForegroundSession(positronConsoleInstance.sessionId)}
-					onSessionNameHiddenChange={handleSessionNameHiddenChange}
 				/>
 			)}
 		</div>

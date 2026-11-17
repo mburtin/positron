@@ -3,7 +3,10 @@
  *  Licensed under the Elastic License 2.0. See LICENSE.txt for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { screen } from '@testing-library/react';
 import { Event } from '../../../../../base/common/event.js';
+import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
+import { TestConfigurationService } from '../../../../../platform/configuration/test/common/testConfigurationService.js';
 import { IReactComponentContainer } from '../../../../../base/browser/positronReactRenderer.js';
 import { createTestContainer } from '../../../../../test/vitest/positronTestContainer.js';
 import { setupRTLRenderer } from '../../../../../test/vitest/reactTestingLibrary.js';
@@ -33,7 +36,7 @@ vi.mock('../../browser/positronConsoleContext.js', () => ({
  * Mock the console's parts. These tests observe only when console instances mount.
  */
 vi.mock('../../browser/components/actionBar.js', () => ({ ActionBar: () => null }));
-vi.mock('../../browser/components/consoleTabList.js', () => ({ ConsoleTabList: () => null }));
+vi.mock('../../browser/components/consoleTabList.js', () => ({ ConsoleTabList: () => <div data-testid='console-tab-list' /> }));
 vi.mock('../../browser/components/consoleInstance.js', async () => {
 	const { useEffect } = await import('react');
 	return {
@@ -81,5 +84,19 @@ describe('ConsoleCore', () => {
 		// One more mount, for the second console. The first console stays mounted.
 		expect({ mountsWithOneConsole, mountsWithTwoConsoles: consoleContext.consoleInstanceMounts })
 			.toEqual({ mountsWithOneConsole: 1, mountsWithTwoConsoles: 2 });
+	});
+
+	it.each(['left', 'right'])('puts the tab list on the %s of the console, following console.tabs.location', async location => {
+		await (ctx.get(IConfigurationService) as TestConfigurationService).setUserConfiguration('console.tabs.location', location);
+		consoleContext.positronConsoleInstances = [
+			stubInterface<IPositronConsoleInstance>({ sessionId: 'r' }),
+			stubInterface<IPositronConsoleInstance>({ sessionId: 'python' }),
+		];
+		renderConsoleCore();
+
+		const tabList = screen.getByTestId('console-tab-list');
+		const splitter = screen.getByTestId('vertical-splitter');
+		expect(location === 'left' ? tabList.nextElementSibling : tabList.previousElementSibling).toBe(splitter);
+		expect(location === 'left' ? tabList.previousElementSibling : tabList.nextElementSibling).toBeNull();
 	});
 });
