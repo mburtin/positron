@@ -62,9 +62,13 @@ export function renderDashboard(
 	const nonce = crypto.randomUUID();
 	const resource = (uri: vscode.Uri) => webview.asWebviewUri(uri).toString();
 	const extensionResource = (path: string) => resource(vscode.Uri.joinPath(extensionUri, path));
-	const button: ComponentContext['button'] = (label, action, options) => {
+	const registerAction = (action: ProjectAction) => {
 		const id = `${nonce}-${actions.size}`;
 		actions.set(id, action);
+		return id;
+	};
+	const button: ComponentContext['button'] = (label, action, options) => {
+		const id = registerAction(action);
 		if (options?.iconOnly) {
 			const checked = options.checked === undefined ? '' : ` role="checkbox" aria-checked="${options.checked}"`;
 			const popup = options.opensDialog ? ' aria-haspopup="dialog"' : '';
@@ -80,7 +84,16 @@ export function renderDashboard(
 		const name = path.slice(path.lastIndexOf('/') + 1);
 		return `<li>${button(label === 'name' ? name : path, uri, label === 'name' ? { title: path } : undefined)}</li>`;
 	}).join('')}</ul>`;
-	const content = project ? renderComponents({ project, button, fileList }, components, layout)
+	const taskRow: ComponentContext['taskRow'] = (task, content, canClearDueDate = false) => {
+		const context = JSON.stringify({
+			projectHomeFolder: folder.uri.toString(),
+			projectHomeTaskAction: registerAction({ type: 'task-context', task, canClearDueDate }),
+			projectHomeCanClearDueDate: canClearDueDate,
+			preventDefaultContextMenuItems: true,
+		});
+		return `<li data-vscode-context="${escape(context)}">${content}</li>`;
+	};
+	const content = project ? renderComponents({ project, button, fileList, taskRow }, components, layout)
 		: error ? `<section class="card"><h2>${escape(vscode.l10n.t("Project Home Could Not Load"))}</h2>
 			${empty(vscode.l10n.t("Check that the project folder is available and try again."))}</section>`
 			: empty(vscode.l10n.t("Loading project…"));

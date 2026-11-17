@@ -16,6 +16,8 @@ import { promptForNewTask, registerTaskCounter, showTasksPicker } from './tasksP
 const viewType = 'positron.projectHome';
 const clientRoot = vscode.Uri.file(__dirname);
 
+type TaskContextOperation = 'delete-task' | 'clear-due-date';
+
 /** Collects the label and target using the workbench's input controls. */
 async function promptForLink() {
 	const label = await vscode.window.showInputBox({
@@ -99,6 +101,18 @@ export function activate(context: vscode.ExtensionContext): void {
 	const components = createComponents();
 	const pendingSaves = new Map<string, Promise<void>>();
 	const editingDetails = new Set<string>();
+	const taskContextHandlers = new Map<string, (id: string, operation: TaskContextOperation) => Promise<void>>();
+
+	const runTaskContextAction = (argument: unknown, operation: TaskContextOperation) => {
+		if (argument && typeof argument === 'object' && messageText(argument, 'webview') === viewType) {
+			const folder = messageText(argument, 'projectHomeFolder');
+			const id = messageText(argument, 'projectHomeTaskAction');
+			if (folder && id) {
+				return taskContextHandlers.get(folder)?.(id, operation);
+			}
+		}
+		return undefined;
+	};
 
 	const options = (folder: vscode.WorkspaceFolder): vscode.WebviewOptions => ({
 		enableScripts: true,
@@ -163,6 +177,39 @@ export function activate(context: vscode.ExtensionContext): void {
 				}
 			}
 		};
+
+		taskContextHandlers.set(key, async (id, operation) => {
+			const action = actions.get(id);
+			const project = renderedProject;
+			if (!action || typeof action !== 'object' || action instanceof vscode.Uri || action.type !== 'task-context'
+				|| !project || taskDialog || editingDetails.has(key)
+				|| (operation === 'clear-due-date' && !action.canClearDueDate)) {
+				return;
+			}
+			const { index, title } = action.task;
+			editingDetails.add(key);
+			try {
+				if (operation === 'delete-task') {
+					const deleteLabel = vscode.l10n.t("Delete Task");
+					const choice = await vscode.window.showWarningMessage(
+						vscode.l10n.t("Delete the task “{0}”?", title), { modal: true }, deleteLabel,
+					);
+					if (choice !== deleteLabel || panels.get(key) !== panel) {
+						return;
+					}
+				}
+				const edit: TaskEdit = operation === 'delete-task' ? { type: 'delete-task', index } : { type: 'set-task-due', index };
+				await editProjectTasks(folder.uri, project.taskRevision, edit);
+			} catch (error) {
+				void vscode.window.showWarningMessage(error instanceof ProjectDetailsError ? error.message
+					: vscode.l10n.t("The task update could not be saved. Check the project details in {0} and try again.", configPath));
+			} finally {
+				editingDetails.delete(key);
+			}
+			if (panels.get(key) === panel) {
+				void refresh();
+			}
+		});
 
 		const watchers = [[configPath, legacyConfigPath], manuscriptWatchPaths].flatMap(paths => {
 			const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, `{${paths.join(',')}}`));
@@ -249,7 +296,7 @@ export function activate(context: vscode.ExtensionContext): void {
 					return;
 				}
 				const action = typeof message === 'string' ? actions.get(message) : undefined;
-				if (!action) {
+				if (!action || (typeof action === 'object' && !(action instanceof vscode.Uri) && action.type === 'task-context')) {
 					return;
 				}
 				if (!(action instanceof vscode.Uri) && (typeof action === 'string' || action.type !== 'open-link')) {
@@ -336,6 +383,7 @@ export function activate(context: vscode.ExtensionContext): void {
 			loading?.dispose();
 			loading = undefined;
 			listeners.dispose();
+			taskContextHandlers.delete(key);
 			panels.delete(key);
 		});
 		setPage();
@@ -343,6 +391,8 @@ export function activate(context: vscode.ExtensionContext): void {
 	};
 
 	context.subscriptions.push(
+		vscode.commands.registerCommand('positron.projectHome.deleteTask', argument => runTaskContextAction(argument, 'delete-task')),
+		vscode.commands.registerCommand('positron.projectHome.clearDueDate', argument => runTaskContextAction(argument, 'clear-due-date')),
 		vscode.commands.registerCommand('positron.projectHome.open', async () => {
 			const folder = await pickProjectFolder();
 			if (!folder) {

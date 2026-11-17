@@ -45,9 +45,39 @@
 					"badge": "positronProjectHome.openTaskCount",
 					"badgeWarning": "positronProjectHome.hasOverdueTasks"
 				}
+			},
+			{
+				"command": "positron.projectHome.deleteTask",
+				"title": "%command.deleteTask%"
+			},
+			{
+				"command": "positron.projectHome.clearDueDate",
+				"title": "%command.clearDueDate%"
 			}
 		],
 		"menus": {
+			"commandPalette": [
+				{
+					"command": "positron.projectHome.deleteTask",
+					"when": "false"
+				},
+				{
+					"command": "positron.projectHome.clearDueDate",
+					"when": "false"
+				}
+			],
+			"webview/context": [
+				{
+					"command": "positron.projectHome.clearDueDate",
+					"when": "webviewId == 'positron.projectHome' && projectHomeCanClearDueDate",
+					"group": "navigation@1"
+				},
+				{
+					"command": "positron.projectHome.deleteTask",
+					"when": "webviewId == 'positron.projectHome' && projectHomeTaskAction",
+					"group": "navigation@2"
+				}
+			],
 			"topActionBar/center": [
 				{
 					"command": "positron.projectHome.open",

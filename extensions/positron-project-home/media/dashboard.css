@@ -167,6 +167,10 @@ ul {
 	align-items: center;
 }
 
+.card .task-list li:hover {
+	background-color: var(--vscode-positronVariables-rowHoverBackground, var(--vscode-list-hoverBackground));
+}
+
 .card-content:has(> .manuscript-create:only-child) {
 	display: grid;
 	place-items: center;

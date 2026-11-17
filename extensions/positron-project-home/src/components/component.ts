@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
-import { ChecklistItem, FileShortcutSection, Project, ProjectShortcut, TaskEdit } from '../project';
+import { ChecklistItem, FileShortcutSection, Project, ProjectShortcut, ProjectTask, TaskEdit } from '../project';
 
 export type TaskAction = { type: 'add-task' }
 	| Extract<TaskEdit, { type: 'set-task-done' }>
@@ -21,7 +21,9 @@ type FilePinAction = { type: 'add-file'; section: FileShortcutSection }
 type ManuscriptAction = { type: 'create-manuscript' }
 	| { type: 'set-manuscript-chapter-done'; path: string; done: boolean };
 
-export type ProjectAction = vscode.Uri | { type: 'open-link'; url: string } | 'add-link' | FilePinAction | TaskAction | ManuscriptAction;
+export type TaskContextAction = { type: 'task-context'; task: ProjectTask; canClearDueDate: boolean };
+
+export type ProjectAction = vscode.Uri | { type: 'open-link'; url: string } | 'add-link' | FilePinAction | TaskAction | TaskContextAction | ManuscriptAction;
 
 export interface ButtonOptions {
 	readonly leading?: string;
@@ -41,6 +43,7 @@ export interface ComponentContext {
 	readonly project: Project;
 	readonly button: (label: string, action: ProjectAction, options?: ButtonOptions) => string;
 	readonly fileList: (files: readonly vscode.Uri[], label?: FileLabel) => string;
+	readonly taskRow: (task: ProjectTask, content: string, canClearDueDate?: boolean) => string;
 }
 
 export interface ComponentContent {

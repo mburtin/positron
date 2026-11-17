@@ -47,7 +47,7 @@ export function tasks(): DashboardComponent {
 		title: vscode.l10n.t("Tasks"),
 		columns: 2,
 		nav: true,
-		render({ project: { config }, button }) {
+		render({ project: { config }, button, taskRow }) {
 			const today = toDayString(new Date());
 			const open: string[] = [];
 			const completed: string[] = [];
@@ -59,18 +59,18 @@ export function tasks(): DashboardComponent {
 				const notes = button(hasNotes ? vscode.l10n.t("Edit Notes for {0}", item.title) : vscode.l10n.t("Add Notes for {0}", item.title), {
 					type: 'edit-task-notes', index: item.index, title: item.title, notes: item.notes ?? '',
 				}, { iconOnly: true, opensDialog: true, leading: icon('note') });
-				(item.done ? completed : open).push(`${toggle}<div class="grow">${escape(item.title)}
+				(item.done ? completed : open).push(taskRow(item, `${toggle}<div class="grow">${escape(item.title)}
 					${item.due ? `<div class="task-due">${dueBadge(item.due, today, item.done)}</div>` : ''}</div>
-					${item.tag ? `<span class="pill">${escape(item.tag)}</span>` : ''}${dueButton(item, button)}${notes}`);
+					${item.tag ? `<span class="pill">${escape(item.tag)}</span>` : ''}${dueButton(item, button)}${notes}`));
 			}
-			const activeTasks = open.length ? list(open, 'task-list')
+			const activeTasks = open.length ? `<ul class="task-list">${open.join('')}</ul>`
 				: empty(completed.length ? vscode.l10n.t("No open tasks.") : vscode.l10n.t("Use + to add a task."));
 			return {
 				headingIcon: icon('tasks'),
 				headerAction: { label: vscode.l10n.t("Add Task"), action: { type: 'add-task' }, icon: icon('add') },
 				body: `${activeTasks}${completed.length ? `<details id="completed-tasks">
 					<summary>${escape(vscode.l10n.t("Completed Tasks ({0})", completed.length))}</summary>
-					${list(completed, 'task-list')}
+					<ul class="task-list">${completed.join('')}</ul>
 				</details>` : ''}`,
 			};
 		},
@@ -129,7 +129,7 @@ export function deadlines(): DashboardComponent {
 		id: 'deadlines',
 		title: vscode.l10n.t("Deadlines"),
 		columns: 1,
-		render({ project: { config }, button }) {
+		render({ project: { config }, button, taskRow }) {
 			const today = toDayString(new Date());
 			const dated = config.tasks.filter((task): task is ProjectTask & { due: string } => !task.done && task.due !== undefined);
 			const groups = groupByUrgency(dated, today);
@@ -143,11 +143,11 @@ export function deadlines(): DashboardComponent {
 					const toggle = button(task.title, { type: 'set-task-done', index: task.index, done: true }, {
 						iconOnly: true, leading: status(false), checked: false,
 					});
-					return `${toggle}<div class="grow">${escape(task.title)}
+					return taskRow(task, `${toggle}<div class="grow">${escape(task.title)}
 						<div class="task-due">${dueBadge(task.due, today, false)}
-							<span class="muted">${escape(formatDay(task.due))}</span></div></div>${dueButton(task, button)}`;
+							<span class="muted">${escape(formatDay(task.due))}</span></div></div>${dueButton(task, button)}`, true);
 				});
-				return `<h3 class="deadline-heading deadline-${urgency}">${escape(heading)}</h3>${list(items, 'task-list')}`;
+				return `<h3 class="deadline-heading deadline-${urgency}">${escape(heading)}</h3><ul class="task-list">${items.join('')}</ul>`;
 			});
 			return {
 				headingIcon: icon('calendar'),

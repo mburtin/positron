@@ -177,6 +177,7 @@ export async function removeProjectFileShortcut(folder: vscode.Uri, section: Fil
 
 export type TaskEdit =
 	| { type: 'add-task'; title: string; due?: string }
+	| { type: 'delete-task'; index: number }
 	| { type: 'set-task-done'; index: number; done: boolean }
 	| { type: 'set-task-notes'; index: number; notes: string }
 	/** Sets the due date of a task, or removes it when `due` is empty. */
@@ -206,7 +207,7 @@ export async function setManuscriptChapterDone(folder: vscode.Uri, path: string,
 export async function editProjectTasks(folder: vscode.Uri, revision: string, edit: TaskEdit): Promise<void> {
 	await updateProjectDetails(folder, raw => {
 		if (taskRevision(raw) !== revision) {
-			throw new ProjectDetailsError(vscode.l10n.t("The task list changed. Reopen the dialog to load the latest task data."));
+			throw new ProjectDetailsError(vscode.l10n.t("The task list changed. Reload the task list and try again."));
 		}
 		// Task indexes refer to the migrated list the dashboard displayed, so migrate before editing.
 		const migrated = migrateLegacyMilestones(raw);
@@ -224,7 +225,9 @@ export async function editProjectTasks(folder: vscode.Uri, revision: string, edi
 		if (!task) {
 			throw new Error('Invalid task');
 		}
-		if (edit.type === 'set-task-done') {
+		if (edit.type === 'delete-task') {
+			items.splice(edit.index, 1);
+		} else if (edit.type === 'set-task-done') {
 			task.done = edit.done;
 		} else if (edit.type === 'set-task-due') {
 			const due = readDueDateEdit(edit.due);
