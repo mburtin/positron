@@ -28,7 +28,6 @@ import { TopActionBarOpenMenu } from './components/topActionBarOpenMenu.js';
 import { TopActionBarCommandCenter } from './components/topActionBarCommandCenter.js';
 import { PositronTopActionBarContextProvider } from './positronTopActionBarContext.js';
 import { TopActionBarCustomFolderMenu } from './components/topActionBarCustomFolderMenu.js';
-import { TopActionBarSessionPicker } from './components/topActionBarSessionPicker.js';
 import { useTopActionBarVisibility } from './positronTopActionBarVisibility.js';
 import { hasTopActionBarActions, TopActionBarContributedActions } from './components/topActionBarContributedActions.js';
 import { SAVE_ALL_COMMAND_ID } from '../../../contrib/files/browser/fileConstants.js';
@@ -187,7 +186,6 @@ export const PositronTopActionBar = (props: PositronTopActionBarProps) => {
 							</ActionBarRegion>
 						)}
 						<ActionBarRegion gap={6} location='right'>
-							{visibility.sessionPicker && <TopActionBarSessionPicker />}
 							{showCenterUI && visibility.customFolderMenu && <TopActionBarCustomFolderMenu />}
 							<TopActionBarContributedActions
 								actionGroups={rightActions}
