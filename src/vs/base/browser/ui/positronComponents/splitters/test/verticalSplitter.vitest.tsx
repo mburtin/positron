@@ -3,7 +3,8 @@
  *  Licensed under the Elastic License 2.0. See LICENSE.txt for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { ConfigurationTarget, IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
 import { TestConfigurationService } from '../../../../../../platform/configuration/test/common/testConfigurationService.js';
 import { setupRTLRenderer } from '../../../../../../test/vitest/reactTestingLibrary.js';
@@ -72,6 +73,33 @@ describe('VerticalSplitter', () => {
 
 		expect(screen.getByTestId('vertical-splitter')).toHaveStyle({ width: '1px' });
 		expect(screen.getByTestId('vertical-splitter-sash')).toHaveStyle({ width: '4px' });
+	});
+
+	it('starts each drag from the real width after a drag released past half the minimum', async () => {
+		const user = userEvent.setup();
+		const onResize = vi.fn();
+		rtl.render(<VerticalSplitter {...baseProps} onResize={onResize} />);
+		const sash = screen.getByTestId('vertical-splitter-sash');
+
+		/**
+		 * Drags the sash and lets go. The browser ends a drag with lostpointercapture,
+		 * which user-event does not fire, so it is fired here.
+		 */
+		const drag = async (fromX: number, toX: number) => {
+			await user.pointer([
+				{ keys: '[MouseLeft>]', target: sash, coords: { clientX: fromX } },
+				{ coords: { clientX: toX } },
+				{ keys: '[/MouseLeft]' },
+			]);
+			fireEvent.lostPointerCapture(sash, { clientX: toX });
+		};
+
+		// Released 200px to the left of a 200px start: below half the 100px minimum.
+		await drag(500, 300);
+		// A click on the sash must keep the 200px starting width, not snap to the minimum.
+		await drag(500, 500);
+
+		expect(onResize).toHaveBeenLastCalledWith(200);
 	});
 
 	it('updates widths when workbench.sash.size changes', async () => {

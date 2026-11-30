@@ -321,10 +321,13 @@ export const VerticalSplitter = ({
 				startingWidth + delta :
 				startingWidth - delta;
 
-			// Adjust the new width to be within limits and set cursor and collapsed state accordingly
+			// Adjust the new width to be within limits and set cursor and collapsed state accordingly.
+			// Only a collapsible splitter can collapse. Otherwise, a drag released past half the
+			// minimum would leave it collapsed, and the next drag would start from the sash width
+			// instead of the real width, snapping the resized side to its minimum.
 			let newCollapsed = false;
 			let cursor: string | undefined = undefined;
-			if (newWidth < resizeParams.minimumWidth / 2) {
+			if (collapsible && newWidth < resizeParams.minimumWidth / 2) {
 				newWidth = resizeParams.minimumWidth;
 				newCollapsed = true;
 				cursor = isMacintosh ? 'col-resize' : 'ew-resize';
