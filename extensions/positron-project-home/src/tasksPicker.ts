@@ -73,7 +73,8 @@ export function registerTaskCounter(): vscode.Disposable {
 
 interface TaskItem extends vscode.QuickPickItem {
 	readonly task?: ProjectTask;
-	readonly add?: true;
+	/** The title of the task to create when the item is selected. */
+	readonly newTitle?: string;
 }
 
 /** Shows the first non-empty line of the notes of a task. */
@@ -82,19 +83,20 @@ function notesPreview(notes: string | undefined): string | undefined {
 }
 
 /**
- * Lists the open tasks of a project, grouped by how soon they are due. Selecting a task marks it as
- * done; the list stays open so that several tasks can be completed in a row.
+ * Lists the open tasks of a project, grouped by how soon they are due. The input box creates a new
+ * task rather than filtering the list. Selecting a task marks it as done; the list stays open so
+ * that several tasks can be added or completed in a row.
  */
 export async function showTasksPicker(folder: vscode.WorkspaceFolder): Promise<void> {
 	const picker = vscode.window.createQuickPick<TaskItem>();
 	const homeButton: vscode.QuickInputButton = { iconPath: new vscode.ThemeIcon('home'), tooltip: vscode.l10n.t("Open Project Home") };
 	const dueButton: vscode.QuickInputButton = { iconPath: new vscode.ThemeIcon('calendar'), tooltip: vscode.l10n.t("Change Due Date") };
-	const addItem: TaskItem = { label: `$(add) ${vscode.l10n.t("Add Task...")}`, alwaysShow: true, add: true };
 	picker.title = vscode.l10n.t("Open Tasks: {0}", folder.name);
-	picker.matchOnDescription = true;
-	picker.matchOnDetail = true;
+	// The input is the title of a new task, so the tasks must keep their order and sections.
+	picker.sortByLabel = false;
 	picker.buttons = [homeButton];
 
+	let taskItems: TaskItem[] = [];
 	let revision = '';
 	let editing = false;
 	let prompting = false;
@@ -104,8 +106,23 @@ export async function showTasksPicker(folder: vscode.WorkspaceFolder): Promise<v
 		description: task.due ? `${relativeDue(task.due, today)} - ${formatDay(task.due)}` : task.tag,
 		detail: notesPreview(task.notes),
 		buttons: [dueButton],
+		alwaysShow: true,
 		task,
 	});
+
+	/** Shows the tasks, preceded by an item that creates the typed task. */
+	const render = () => {
+		const title = picker.value.trim();
+		if (title) {
+			picker.items = [{ label: `$(add) ${vscode.l10n.t("Add Task: {0}", title)}`, alwaysShow: true, newTitle: title }, ...taskItems];
+		} else {
+			picker.items = taskItems;
+			// Pressing Enter on an empty input must not mark the first task as done.
+			picker.activeItems = [];
+		}
+		// Accepting without an active item must not repeat the previous selection.
+		picker.selectedItems = [];
+	};
 
 	const load = async () => {
 		picker.busy = true;
@@ -120,17 +137,18 @@ export async function showTasksPicker(folder: vscode.WorkspaceFolder): Promise<v
 				{ label: vscode.l10n.t("No Due Date"), tasks: groups.undated },
 			];
 			revision = taskRevision;
-			picker.items = [addItem, ...sections.filter(section => section.tasks.length).flatMap(section => [
+			taskItems = sections.filter(section => section.tasks.length).flatMap(section => [
 				{ label: section.label, kind: vscode.QuickPickItemKind.Separator },
 				...section.tasks.map(task => taskItem(task, today)),
-			])];
-			picker.placeholder = sections.some(section => section.tasks.length)
-				? vscode.l10n.t("Select a task to mark it as done")
-				: vscode.l10n.t("No open tasks.");
+			]);
+			picker.placeholder = taskItems.length
+				? vscode.l10n.t("Type a new task and press Enter, or select a task to mark it as done")
+				: vscode.l10n.t("Type a new task and press Enter");
 		} catch {
-			picker.items = [addItem];
+			taskItems = [];
 			picker.placeholder = vscode.l10n.t("The tasks could not be loaded. Check the project details in {0}.", configPath);
 		} finally {
+			render();
 			picker.busy = false;
 		}
 	};
@@ -143,17 +161,19 @@ export async function showTasksPicker(folder: vscode.WorkspaceFolder): Promise<v
 		} finally {
 			prompting = false;
 			picker.show();
+			// Showing the picker again activates the first item.
+			render();
 		}
 	};
 
-	const apply = async (edit: TaskEdit | undefined) => {
-		if (!edit) {
-			return;
-		}
+	const apply = async (edit: TaskEdit) => {
 		editing = true;
 		picker.enabled = false;
 		try {
 			await editProjectTasks(folder.uri, revision, edit);
+			if (edit.type === 'add-task') {
+				picker.value = '';
+			}
 		} catch (error) {
 			void vscode.window.showWarningMessage(error instanceof ProjectDetailsError ? error.message
 				: vscode.l10n.t("The task update could not be saved. Check the project details in {0} and try again.", configPath));
@@ -166,13 +186,14 @@ export async function showTasksPicker(folder: vscode.WorkspaceFolder): Promise<v
 
 	const disposables: vscode.Disposable[] = [
 		picker,
+		picker.onDidChangeValue(() => render()),
 		picker.onDidAccept(async () => {
 			const [item] = picker.selectedItems;
 			if (!item || editing) {
 				return;
 			}
-			if (item.add) {
-				await apply(await prompt(promptForNewTask));
+			if (item.newTitle) {
+				await apply({ type: 'add-task', title: item.newTitle });
 			} else if (item.task) {
 				await apply({ type: 'set-task-done', index: item.task.index, done: true });
 			}

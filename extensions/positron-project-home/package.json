@@ -11,6 +11,9 @@
 	},
 	"main": "./out/extension.js",
 	"extensionKind": ["ui"],
+	"enabledApiProposals": [
+		"quickPickSortByLabel"
+	],
 	"activationEvents": [
 		"onWebviewPanel:positron.projectHome",
 		"onStartupFinished"

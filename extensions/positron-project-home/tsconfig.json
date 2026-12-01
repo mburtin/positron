@@ -6,7 +6,7 @@
 		"rootDir": "./src",
 		"outDir": "./out"
 	},
-	"include": ["src/**/*", "../../src/vscode-dts/vscode.d.ts"],
+	"include": ["src/**/*", "../../src/vscode-dts/vscode.d.ts", "../../src/vscode-dts/vscode.proposed.quickPickSortByLabel.d.ts"],
 	"exclude": [
 		"src/**/*.vitest.ts",
 		"src/**/*.vitest.tsx"
