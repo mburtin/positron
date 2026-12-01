@@ -53,6 +53,7 @@ import { FrameNavigationEvent, isSameWebviewFrame, WebviewFrameId } from '../../
 
 // eslint-disable-next-line no-duplicate-imports
 import { FileAccess } from '../../../../base/common/network.js';
+import { addQuartoVisualEditorLayoutStyles } from '../../positronQuarto/common/quartoVisualEditorLayout.js';
 // --- End Positron ---
 
 interface WebviewContent {
@@ -800,7 +801,11 @@ export class WebviewElement extends Disposable implements IWebviewElement, Webvi
 		const allowScripts = !!this._content.options.allowScripts;
 		this.perfMark('set-content');
 		this._send('content', {
-			contents: this._content.html,
+			// --- Start Positron ---
+			// Style Quarto layout attributes in the Quarto visual editor.
+			// contents: this._content.html,
+			contents: addQuartoVisualEditorLayoutStyles(this._content.html, this.providedViewType),
+			// --- End Positron ---
 			title: this._content.title,
 			options: {
 				allowMultipleAPIAcquire: !!this._content.options.allowMultipleAPIAcquire,
