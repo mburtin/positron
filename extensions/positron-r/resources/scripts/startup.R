@@ -18,3 +18,16 @@ options(cli.hyperlink = TRUE)
 options(cli.hyperlink_run = TRUE)
 options(cli.hyperlink_help = TRUE)
 options(cli.hyperlink_vignette = TRUE)
+
+# A notebook session below its project's folder reads the project's `.Renviron`
+# through `R_ENVIRON_USER`. R has read it by now; don't pass it on to child R
+# processes, which find their own.
+local({
+  environ <- Sys.getenv("POSITRON_R_PROJECT_ENVIRON")
+  if (nzchar(environ)) {
+    if (identical(Sys.getenv("R_ENVIRON_USER"), environ)) {
+      Sys.unsetenv("R_ENVIRON_USER")
+    }
+    Sys.unsetenv("POSITRON_R_PROJECT_ENVIRON")
+  }
+})

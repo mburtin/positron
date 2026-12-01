@@ -3,7 +3,9 @@
 # Licensed under the Elastic License 2.0. See LICENSE.txt for license information.
 # ---------------------------------------------------------------------------------------------
 
-# Source `R_PROFILE_USER` from the R parent project and return it to notebook folder.
+# Stands in for `R_PROFILE_USER` in a notebook session whose folder is below the
+# project's: source the project's `.Rprofile` from its own folder, as renv and rv
+# expect, then return to the notebook's folder.
 local({
   profile <- Sys.getenv("POSITRON_R_PROJECT_PROFILE")
 

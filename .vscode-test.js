@@ -95,7 +95,9 @@ const extensions = [
 	},
 	{
 		label: 'positron-r',
-		workspaceFolder: path.join(os.tmpdir(), `positron-r-${Math.floor(Math.random() * 100000)}`),
+		// Created up front, because the notebook environment tests need an open
+		// workspace folder
+		workspaceFolder: require('fs').mkdtempSync(path.join(os.tmpdir(), 'positron-r-')),
 		mocha: { timeout: 60_000 }
 	},
 	{
