@@ -14,9 +14,7 @@ import { ConsoleTab } from './consoleTab.js';
 import { usePositronConsoleContext } from '../positronConsoleContext.js';
 import { PositronConsoleTabFocused } from '../../../../common/contextkeys.js';
 import { usePositronReactServicesContext } from '../../../../../base/browser/positronReactRendererContext.js';
-import { DisposableStore } from '../../../../../base/common/lifecycle.js';
-import { IHoverManager } from '../../../../../platform/hover/browser/hoverManager.js';
-import { PositronActionBarHoverManager } from '../../../../../platform/positronActionBar/browser/positronActionBarHoverManager.js';
+import { usePositronHoverManager } from '../../../../../platform/positronActionBar/browser/usePositronHoverManager.js';
 
 // ConsoleTabListProps interface.
 interface ConsoleTabListProps {
@@ -32,20 +30,10 @@ export const ConsoleTabList = (props: ConsoleTabListProps) => {
 
 	const tabListRef = useRef<HTMLDivElement>(null);
 
-	// One hover manager for the whole strip, mirroring how the action bar sets
-	// its own up in usePositronActionBarState. Sharing it across the tabs is
-	// what makes moving from one tab to the next show the next name instantly
-	// instead of waiting out the hover delay again.
-	const [hoverManager, setHoverManager] = useState<IHoverManager>();
-	useEffect(() => {
-		const disposableStore = new DisposableStore();
-		setHoverManager(disposableStore.add(new PositronActionBarHoverManager(
-			true,
-			services.configurationService,
-			services.hoverService
-		)));
-		return () => disposableStore.dispose();
-	}, [services.configurationService, services.hoverService]);
+	// One hover manager shared by every tab. Sharing it is what makes moving from
+	// one tab to the next show the next name instantly instead of waiting out the
+	// hover delay again.
+	const hoverManager = usePositronHoverManager();
 
 	// Sort console sessions by created time, oldest to newest
 	const consoleInstances = Array.from(positronConsoleContext.positronConsoleInstances.values()).sort((a, b) => {
