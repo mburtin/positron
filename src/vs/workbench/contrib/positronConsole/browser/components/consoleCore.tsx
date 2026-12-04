@@ -64,7 +64,7 @@ export const ConsoleCore = (props: ConsoleCoreProps) => {
 	}, [services.languageRuntimeService]);
 
 	const { paneWidth, tabListWidth, compact, splitterProps } =
-		useConsoleTabListLayout(props.width, !positronConsoleContext.consoleSessionListCollapsed);
+		useConsoleTabListLayout(props.width, positronConsoleContext.consoleTabListVisible);
 
 	// If there are no console instances, render the empty console and return.
 	if (positronConsoleContext.positronConsoleInstances.length === 0) {
@@ -75,11 +75,12 @@ export const ConsoleCore = (props: ConsoleCoreProps) => {
 		}
 	}
 
+
 	// Render.
 	return (
 		<div className={positronClassNames('console-core')}>
 			<div className='console-pane' style={{ width: paneWidth }}>
-				<ActionBar {...props} showDeleteButton={positronConsoleContext.consoleSessionListCollapsed} />
+				<ActionBar {...props} showDeleteButton={!positronConsoleContext.consoleTabListVisible} />
 				{/* #6845 - Only render console instances when the console pane width is greater than 0. */}
 				{paneWidth > 0 &&
 					<div className='console-instances-container'>
