@@ -1,0 +1,16 @@
+{
+	"type": "object",
+	"title": "Dataset descriptions",
+	"description": "Map workspace-relative dataset paths to descriptions. Use forward slashes in paths.",
+	"additionalProperties": {
+		"type": "string"
+	},
+	"defaultSnippets": [
+		{
+			"label": "Dataset Descriptions",
+			"body": {
+				"${1:data/example.csv}": "${2:Describe this dataset}"
+			}
+		}
+	]
+}

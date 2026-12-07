@@ -1,0 +1,215 @@
+{
+	"name": "positron-project-documents",
+	"displayName": "%displayName%",
+	"description": "%description%",
+	"version": "0.0.1",
+	"publisher": "positron",
+	"private": true,
+	"license": "MIT",
+	"engines": {
+		"vscode": "^1.85.0"
+	},
+	"main": "./out/extension.js",
+	"extensionKind": [
+		"workspace"
+	],
+	"capabilities": {
+		"virtualWorkspaces": true,
+		"untrustedWorkspaces": {
+			"supported": true
+		}
+	},
+	"contributes": {
+		"viewsContainers": {
+			"activitybar": [
+				{
+					"id": "positron-project-documents-data",
+					"title": "%view.data%",
+					"icon": "$(database)"
+				},
+				{
+					"id": "positron-project-documents-results",
+					"title": "%view.results%",
+					"icon": "$(file-media)"
+				},
+				{
+					"id": "positron-project-documents-quarto",
+					"title": "%view.quarto%",
+					"icon": "$(file-code)"
+				}
+			]
+		},
+		"views": {
+			"positron-project-documents-data": [
+				{
+					"id": "positron-project-documents.data",
+					"name": "%view.data%",
+					"when": "workspaceFolderCount > 0"
+				}
+			],
+			"positron-project-documents-results": [
+				{
+					"id": "positron-project-documents.results",
+					"name": "%view.results%",
+					"when": "workspaceFolderCount > 0"
+				}
+			],
+			"positron-project-documents-quarto": [
+				{
+					"id": "positron-project-documents.quarto",
+					"name": "%view.quarto%",
+					"when": "workspaceFolderCount > 0"
+				}
+			]
+		},
+		"viewsWelcome": [
+			{
+				"view": "positron-project-documents.data",
+				"contents": "%welcome.data%"
+			},
+			{
+				"view": "positron-project-documents.results",
+				"contents": "%welcome.results%"
+			},
+			{
+				"view": "positron-project-documents.quarto",
+				"contents": "%welcome.quarto%"
+			}
+		],
+		"commands": [
+			{
+				"command": "positron.projectDocuments.refresh",
+				"title": "%command.refresh%",
+				"category": "%displayName%",
+				"icon": "$(refresh)"
+			},
+			{
+				"command": "positron.projectDocuments.editDescriptions",
+				"title": "%command.editDescriptions%",
+				"category": "%displayName%",
+				"icon": "$(edit)"
+			},
+			{
+				"command": "positron.projectDocuments.showDescription",
+				"title": "%command.showDescription%",
+				"category": "%displayName%",
+				"icon": "$(info)"
+			},
+			{
+				"command": "positron.projectDocuments.data.newSection",
+				"title": "%command.newSection%",
+				"category": "%displayName%",
+				"icon": "$(new-folder)"
+			},
+			{
+				"command": "positron.projectDocuments.results.newSection",
+				"title": "%command.newSection%",
+				"category": "%displayName%",
+				"icon": "$(new-folder)"
+			},
+			{
+				"command": "positron.projectDocuments.quarto.newSection",
+				"title": "%command.newSection%",
+				"category": "%displayName%",
+				"icon": "$(new-folder)"
+			},
+			{
+				"command": "positron.projectDocuments.rename",
+				"title": "%command.rename%",
+				"category": "%displayName%"
+			}
+		],
+		"menus": {
+			"view/title": [
+				{
+					"command": "positron.projectDocuments.editDescriptions",
+					"when": "view == positron-project-documents.data",
+					"group": "navigation@1"
+				},
+				{
+					"command": "positron.projectDocuments.refresh",
+					"when": "view == positron-project-documents.data || view == positron-project-documents.results || view == positron-project-documents.quarto",
+					"group": "navigation@2"
+				},
+				{
+					"command": "positron.projectDocuments.data.newSection",
+					"when": "view == positron-project-documents.data",
+					"group": "navigation@0"
+				},
+				{
+					"command": "positron.projectDocuments.results.newSection",
+					"when": "view == positron-project-documents.results",
+					"group": "navigation@0"
+				},
+				{
+					"command": "positron.projectDocuments.quarto.newSection",
+					"when": "view == positron-project-documents.quarto",
+					"group": "navigation@0"
+				}
+			],
+			"view/item/context": [
+				{
+					"command": "positron.projectDocuments.showDescription",
+					"when": "view == positron-project-documents.data && viewItem == describedDataset",
+					"group": "inline"
+				},
+				{
+					"command": "positron.projectDocuments.data.newSection",
+					"when": "view == positron-project-documents.data && viewItem == documentSection",
+					"group": "1_organize"
+				},
+				{
+					"command": "positron.projectDocuments.results.newSection",
+					"when": "view == positron-project-documents.results && viewItem == documentSection",
+					"group": "1_organize"
+				},
+				{
+					"command": "positron.projectDocuments.quarto.newSection",
+					"when": "view == positron-project-documents.quarto && viewItem == documentSection",
+					"group": "1_organize"
+				},
+				{
+					"command": "positron.projectDocuments.rename",
+					"when": "(view == positron-project-documents.data || view == positron-project-documents.results || view == positron-project-documents.quarto) && (viewItem == documentFile || viewItem == describedDataset)",
+					"group": "1_organize@1"
+				}
+			],
+			"commandPalette": [
+				{
+					"command": "positron.projectDocuments.refresh",
+					"when": "workspaceFolderCount > 0"
+				},
+				{
+					"command": "positron.projectDocuments.editDescriptions",
+					"when": "workspaceFolderCount > 0"
+				},
+				{
+					"command": "positron.projectDocuments.showDescription",
+					"when": "false"
+				},
+				{
+					"command": "positron.projectDocuments.data.newSection",
+					"when": "false"
+				},
+				{
+					"command": "positron.projectDocuments.results.newSection",
+					"when": "false"
+				},
+				{
+					"command": "positron.projectDocuments.quarto.newSection",
+					"when": "false"
+				},
+				{
+					"command": "positron.projectDocuments.rename",
+					"when": "false"
+				}
+			]
+		},
+		"jsonValidation": [
+			{
+				"fileMatch": "/data-descriptions.json",
+				"url": "./schemas/data-descriptions.schema.json"
+			}
+		]
+	}
+}
