@@ -1,0 +1,73 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (C) 2026 Posit Software, PBC. All rights reserved.
+ *  Licensed under the Elastic License 2.0. See LICENSE.txt for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+.top-action-bar-quarto-books {
+	display: inline-flex;
+	align-items: center;
+	flex-shrink: 0;
+	height: 22px;
+	border: 1px solid var(--vscode-positronActionBar-selectBorder);
+	border-radius: 5px;
+	overflow: hidden;
+	background: transparent;
+}
+
+.top-action-bar-quarto-books button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	padding: 0;
+	border: none;
+	background: transparent;
+	color: var(--vscode-foreground);
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.top-action-bar-quarto-books button:hover {
+	background-color: var(--vscode-toolbar-hoverBackground);
+}
+
+.top-action-bar-quarto-books button:active {
+	background-color: var(--vscode-toolbar-activeBackground);
+}
+
+.top-action-bar-quarto-books button:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: -1px;
+}
+
+/* Distinct "Open / View" button on the left. */
+.top-action-bar-quarto-books .quarto-book-open-button {
+	width: 26px;
+	flex-shrink: 0;
+	border-right: 1px solid var(--vscode-positronActionBar-selectBorder);
+	color: var(--vscode-icon-foreground);
+}
+
+/* Distinct dropdown trigger on the right. */
+.top-action-bar-quarto-books .quarto-book-menu-button {
+	gap: 6px;
+	min-width: 140px;
+	max-width: 220px;
+	padding: 0 7px 0 9px;
+}
+
+.top-action-bar-quarto-books .quarto-book-menu-label {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	text-align: left;
+}
+
+.top-action-bar-quarto-books .quarto-book-menu-chevron {
+	flex-shrink: 0;
+	font-size: 12px;
+	color: var(--vscode-icon-foreground);
+}
