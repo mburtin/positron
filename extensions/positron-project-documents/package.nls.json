@@ -1,0 +1,15 @@
+{
+	"displayName": "Project Documents",
+	"description": "Browse data, results, and Quarto documents in the current project.",
+	"view.data": "Data",
+	"view.results": "Results",
+	"view.quarto": "Quarto",
+	"welcome.data": "No files found in the project’s data folder.",
+	"welcome.results": "No images found in the project’s results folder.",
+	"welcome.quarto": "No Quarto documents (.qmd) found in the project.",
+	"command.refresh": "Refresh",
+	"command.editDescriptions": "Edit Dataset Descriptions",
+	"command.showDescription": "Show Dataset Description",
+	"command.newSection": "New Section",
+	"command.rename": "Rename"
+}
