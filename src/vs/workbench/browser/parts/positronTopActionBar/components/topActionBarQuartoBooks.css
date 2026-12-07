@@ -1,0 +1,47 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (C) 2026 Posit Software, PBC. All rights reserved.
+ *  Licensed under the Elastic License 2.0. See LICENSE.txt for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+.top-action-bar-quarto-books {
+	flex-shrink: 0;
+}
+
+/* Outline the control like the project folder menu. */
+.top-action-bar-quarto-books .action-bar-button {
+	min-width: 170px;
+	border: 1px solid var(--vscode-positronActionBar-selectBorder);
+}
+
+/* The title takes the extra width, which keeps the chevron at the right edge. */
+.top-action-bar-quarto-books .action-bar-button-action-button {
+	flex: 1;
+}
+
+/*
+ * Separate the book icon from the title. The split button rounds and highlights its icon on
+ * hover, which would bend the separator.
+ */
+.top-action-bar-quarto-books .action-bar-button-icon.enabled-split,
+.top-action-bar-quarto-books .action-bar-button-icon.enabled-split:hover:not(.disabled) {
+	height: 16px;
+	padding: 0 6px;
+	margin-right: 6px;
+	border-radius: 0;
+	border-right: 1px solid var(--vscode-positronActionBar-selectBorder);
+	background: transparent;
+	filter: none;
+}
+
+/* Center the title between the separator and the chevron. */
+.top-action-bar-quarto-books .action-bar-button-face {
+	width: 100%;
+}
+
+/* A flex container does not truncate its text with an ellipsis. */
+.top-action-bar-quarto-books .action-bar-button-label {
+	display: block;
+	flex: 1;
+	margin-right: 6px;
+	text-align: center;
+}
