@@ -37,6 +37,7 @@ import { Part } from './part.js';
 import { clamp } from '../../base/common/numbers.js';
 import { IPositronTopActionBarService } from '../services/positronTopActionBar/browser/positronTopActionBarService.js';
 import { SIDEBAR_PART_MINIMUM_WIDTH } from './parts/sidebar/sidebarPart.js';
+import { isBottomPanelEnabled } from '../common/positronBottomPanelLock.js';
 // --- End Positron ---
 import { IStatusbarService } from '../services/statusbar/browser/statusbar.js';
 import { IFileService } from '../../platform/files/common/files.js';
@@ -2087,7 +2088,15 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		// The editor and panel cannot be hidden at the same time
 		// unless we have a maximized auxiliary bar
 		if (hidden && !this.isVisible(Parts.PANEL_PART) && !this.isAuxiliaryBarMaximized()) {
-			this.setPanelHidden(false, true);
+			// --- Start Positron ---
+			// A disabled bottom panel cannot take over: bring the editor back instead.
+			// this.setPanelHidden(false, true);
+			if (isBottomPanelEnabled(this.storageService)) {
+				this.setPanelHidden(false, true);
+			} else {
+				this.setEditorHidden(false);
+			}
+			// --- End Positron ---
 		}
 	}
 
@@ -2261,6 +2270,13 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		if (!this.workbenchGrid) {
 			return; // Return if not initialized fully (https://github.com/microsoft/vscode/issues/105480)
 		}
+
+		// --- Start Positron ---
+		// A disabled bottom panel can never be shown.
+		if (!isBottomPanelEnabled(this.storageService)) {
+			hidden = true;
+		}
+		// --- End Positron ---
 
 		if (!hidden && this.setAuxiliaryBarMaximized(false) && this.isVisible(Parts.PANEL_PART)) {
 			return; // return: leaving maximised auxiliary bar made this part visible
@@ -3538,6 +3554,17 @@ class LayoutStateModel extends Disposable {
 
 		// Apply all overrides
 		this.applyOverrides(configuration);
+
+		// --- Start Positron ---
+		// A disabled bottom panel ignores the visibility restored for this workspace.
+		if (!isBottomPanelEnabled(this.storageService)) {
+			// A restored maximized panel hides the editor, so show the editor again.
+			if (!this.getRuntimeValue(LayoutStateKeys.PANEL_HIDDEN) && this.getRuntimeValue(LayoutStateKeys.EDITOR_HIDDEN)) {
+				this.stateCache.set(LayoutStateKeys.EDITOR_HIDDEN.name, false);
+			}
+			this.stateCache.set(LayoutStateKeys.PANEL_HIDDEN.name, true);
+		}
+		// --- End Positron ---
 
 		// Register for runtime key changes
 		this._register(this.storageService.onDidChangeValue(StorageScope.PROFILE, undefined, this._store)(storageChangeEvent => {
