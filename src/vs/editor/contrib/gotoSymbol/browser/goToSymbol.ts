@@ -34,26 +34,29 @@ async function getLocationLinks<T>(
 	position: Position,
 	registry: LanguageFeatureRegistry<T>,
 	recursive: boolean,
-	provide: (provider: T, model: ITextModel, position: Position) => ProviderResult<LocationLink | LocationLink[]>
+	provide: (provider: T, model: ITextModel, position: Position) => ProviderResult<LocationLink | LocationLink[]>,
+	isFallback?: (provider: T) => boolean,
 ): Promise<LocationLink[]> {
-	const provider = registry.ordered(model, recursive);
-
-	// get results
-	const promises = provider.map((provider): Promise<LocationLink | LocationLink[] | undefined> => {
-		return Promise.resolve(provide(provider, model, position)).then(undefined, err => {
+	const providers = registry.ordered(model, recursive);
+	const collect = async (group: T[]): Promise<LocationLink[]> => {
+		const values = await Promise.all(group.map(provider => Promise.resolve(provide(provider, model, position)).then(undefined, err => {
 			onUnexpectedExternalError(err);
 			return undefined;
-		});
-	});
+		})));
+		return coalesce(values.flat()).filter(loc => shouldIncludeLocationLink(model, loc));
+	};
 
-	const values = await Promise.all(promises);
-	return coalesce(values.flat()).filter(loc => shouldIncludeLocationLink(model, loc));
+	if (!isFallback) {
+		return collect(providers);
+	}
+	const locations = await collect(providers.filter(provider => !isFallback(provider)));
+	return locations.length ? locations : collect(providers.filter(isFallback));
 }
 
 export function getDefinitionsAtPosition(registry: LanguageFeatureRegistry<DefinitionProvider>, model: ITextModel, position: Position, recursive: boolean, token: CancellationToken): Promise<LocationLink[]> {
-	return getLocationLinks(model, position, registry, recursive, (provider, model, position) => {
-		return provider.provideDefinition(model, position, token);
-	});
+	return getLocationLinks(model, position, registry, recursive,
+		(provider, model, position) => token.isCancellationRequested ? undefined : provider.provideDefinition(model, position, token),
+		provider => provider.isFallback === true);
 }
 
 export function getDeclarationsAtPosition(registry: LanguageFeatureRegistry<DeclarationProvider>, model: ITextModel, position: Position, recursive: boolean, token: CancellationToken): Promise<LocationLink[]> {

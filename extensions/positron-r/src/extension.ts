@@ -20,6 +20,7 @@ import { PositronSupervisorApi } from './positron-supervisor';
 import { registerRFilePasteAndDropProvider } from './languageFeatures/rFilePasteAndDropProvider.js';
 import { RDataEditorProvider, RdsEditorProvider } from './rdata-editor.js';
 import { registerRDataImporter } from './data-import';
+import { RDefinitionProvider } from './languageFeatures/rDefinitionProvider';
 
 export const LOGGER = vscode.window.createOutputChannel('R Language Pack', { log: true });
 
@@ -32,6 +33,12 @@ export function activate(context: vscode.ExtensionContext) {
 	};
 	context.subscriptions.push(LOGGER.onDidChangeLogLevel(onDidChangeLogLevel));
 	onDidChangeLogLevel(LOGGER.logLevel);
+
+	context.subscriptions.push(positron.languages.registerDefinitionFallbackProvider(
+		['file', 'vscode-remote', 'untitled'].flatMap(scheme =>
+			['r', 'quarto', 'rmd'].map(language => ({ scheme, language }))),
+		new RDefinitionProvider(),
+	));
 
 	// Initialize the session manager with the extension context before registering
 	// the runtime manager. This ensures that the session manager has access to
