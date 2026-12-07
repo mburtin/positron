@@ -539,7 +539,7 @@ export interface MainThreadLanguageFeaturesShape extends IDisposable {
 	$registerDocumentSymbolProvider(handle: number, selector: IDocumentFilterDto[], label: string): void;
 	$registerCodeLensSupport(handle: number, selector: IDocumentFilterDto[], eventHandle: number | undefined): void;
 	$emitCodeLensEvent(eventHandle: number, event?: any): void;
-	$registerDefinitionSupport(handle: number, selector: IDocumentFilterDto[]): void;
+	$registerDefinitionSupport(handle: number, selector: IDocumentFilterDto[], isFallback?: boolean): void;
 	$registerDeclarationSupport(handle: number, selector: IDocumentFilterDto[]): void;
 	$registerImplementationSupport(handle: number, selector: IDocumentFilterDto[]): void;
 	$registerTypeDefinitionSupport(handle: number, selector: IDocumentFilterDto[]): void;

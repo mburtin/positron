@@ -10,22 +10,9 @@ import Parser from 'web-tree-sitter';
 import { ItemType, TestingTools, encodeNodeId } from './util-testing';
 import { LOGGER } from '../extension';
 import { EXTENSION_ROOT_DIR } from '../constants';
+import { getRParser } from '../rParser';
 
-const wasmPath = path.join(EXTENSION_ROOT_DIR, 'resources', 'testing', 'tree-sitter-r.wasm');
-let parser: Parser | undefined;
-let R: Parser.Language | undefined;
 let _queryStrings: string[] | null = null;
-
-// lazily initialize the parser
-export async function initializeParser(): Promise<Parser> {
-	LOGGER.info(`Initializing parser`);
-	await Parser.init();
-	const parser = new Parser();
-	LOGGER.info(`tree-sitter-r.wasm path: ${wasmPath}`);
-	R = await Parser.Language.load(wasmPath);
-	parser.setLanguage(R);
-	return parser;
-}
 
 // lazily initialize the query strings
 // future extension point to insert user-configured test functions
@@ -103,15 +90,13 @@ export async function parseTestsFromFile(
 }
 
 async function findTests(uri: vscode.Uri): Promise<TestMatch[]> {
-	if (parser === undefined) {
-		parser = await initializeParser();
-	}
+	const parser = await getRParser();
 	const queryStrings = getQueryStrings();
 
 	try {
 		const matches: TestMatch[] = [];
 		for (const queryString of queryStrings) {
-			const queryMatches = await getMatchesForQuery(queryString, parser!, uri);
+			const queryMatches = await getMatchesForQuery(queryString, parser, uri);
 			matches.push(...queryMatches);
 		}
 
@@ -166,8 +151,8 @@ async function getMatchesForQuery(
 	uri: vscode.Uri
 ): Promise<TestMatch[]> {
 	const bytes = await vscode.workspace.fs.readFile(uri);
-	const query = R!.query(queryString);
-	const tree = parser!.parse(new TextDecoder().decode(bytes));
+	const query = parser.getLanguage().query(queryString);
+	const tree = parser.parse(new TextDecoder().decode(bytes));
 
 	const raw_matches = query.matches(tree.rootNode);
 	const matches: TestMatch[] = [];

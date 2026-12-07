@@ -3378,6 +3378,11 @@ declare module 'positron' {
 	}
 
 	namespace languages {
+		/** Register a provider used when regular definition providers return no locations. */
+		export function registerDefinitionFallbackProvider(
+			selector: vscode.DocumentSelector,
+			provider: vscode.DefinitionProvider): vscode.Disposable;
+
 		/**
 		 * Register a statement range provider.
 		 *

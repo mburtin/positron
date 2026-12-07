@@ -14,6 +14,8 @@ import { IEditorService } from '../../../services/editor/common/editorService.js
 import { ITextModel } from '../../../../editor/common/model.js';
 import { IQuartoExecutionManager, IQuartoOutputCacheService } from '../common/quartoExecutionTypes.js';
 import { hostedCellLanguages } from '../common/quartoLanguages.js';
+import { parseQuarto } from '../common/quartoParser.js';
+import { QuartoNodeType } from '../common/quartoTypes.js';
 import { IQuartoKernelManager } from './quartoKernelManager.js';
 import { IQuartoOutputManager, QuartoOutputContribution } from './quartoOutputManager.js';
 import { IS_QUARTO_DOCUMENT, QUARTO_INLINE_OUTPUT_ENABLED, QUARTO_KERNEL_BUSY, QUARTO_KERNEL_RUNNING, isQuartoDocument } from '../common/positronQuartoConfig.js';
@@ -107,6 +109,14 @@ function getQuartoContext(editorService: IEditorService): {
  * runs them in the host language's console instead.
  */
 CommandsRegistry.registerCommand('_quartoHostedCellLanguages', () => hostedCellLanguages());
+
+/** Extract R code and its source coordinates without opening a document or starting a runtime. */
+CommandsRegistry.registerCommand('_quartoRCodeBlocks', (_accessor, text: string) => {
+	return parseQuarto(text).blocks.flatMap(block =>
+		block.type === QuartoNodeType.CodeBlock && block.language === 'r'
+			? [{ firstLine: block.location.begin.line + 1, code: block.content }]
+			: []);
+});
 
 /**
  * Cancel running or queued execution.

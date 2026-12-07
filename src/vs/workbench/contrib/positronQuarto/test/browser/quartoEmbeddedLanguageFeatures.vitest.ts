@@ -9,6 +9,7 @@ import { URI } from '../../../../../base/common/uri.js';
 import { Position } from '../../../../../editor/common/core/position.js';
 import { IRange } from '../../../../../editor/common/core/range.js';
 import { ITextModel } from '../../../../../editor/common/model.js';
+import { getDefinitionsAtPosition } from '../../../../../editor/contrib/gotoSymbol/browser/goToSymbol.js';
 import { createTextModel } from '../../../../../editor/test/common/testTextModel.js';
 import { TestCommandService } from '../../../../../editor/test/browser/editorTestServices.js';
 import { LanguageFeaturesService } from '../../../../../editor/common/services/languageFeaturesService.js';
@@ -497,6 +498,29 @@ describe('QuartoEmbeddedLanguageFeatures', () => {
 			uri: SOURCE_URI,
 			range: { startLineNumber: 4, startColumn: 1, endLineNumber: 4, endColumn: 2 },
 		}]);
+	});
+
+	it('uses the workspace fallback only when the chunk has no definition', async () => {
+		const range = { startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 2 };
+		const fallback = { uri: URI.file('/test/helper.R'), range };
+		const provideFallback = vi.fn(() => [fallback]);
+		ctx.disposables.add(languageFeatures.definitionProvider.register('quarto', {
+			isFallback: true,
+			provideDefinition: provideFallback,
+		}));
+		createFeatures();
+		const getDefinition = () => getDefinitionsAtPosition(languageFeatures.definitionProvider, sourceModel, IN_CELL, false, CancellationToken.None);
+
+		expect(await getDefinition()).toEqual([fallback]);
+		ctx.disposables.add(languageFeatures.definitionProvider.register('r', {
+			provideDefinition: () => [{ uri: CELL_URI, range }],
+		}));
+
+		expect(await getDefinition()).toEqual([{
+			uri: SOURCE_URI,
+			range: { startLineNumber: 4, startColumn: 1, endLineNumber: 4, endColumn: 2 },
+		}]);
+		expect(provideFallback).toHaveBeenCalledTimes(1);
 	});
 
 	it('handles a definition returned as one location rather than a list', async () => {

@@ -231,8 +231,9 @@ export class MainThreadLanguageFeatures extends Disposable implements MainThread
 
 	// --- declaration
 
-	$registerDefinitionSupport(handle: number, selector: IDocumentFilterDto[]): void {
+	$registerDefinitionSupport(handle: number, selector: IDocumentFilterDto[], isFallback?: boolean): void {
 		this._registrations.set(handle, this._languageFeaturesService.definitionProvider.register(selector, {
+			isFallback,
 			provideDefinition: (model, position, token): Promise<languages.LocationLink[]> => {
 				return this._proxy.$provideDefinition(handle, model.uri, position, token).then(MainThreadLanguageFeatures._reviveLocationLinkDto);
 			}

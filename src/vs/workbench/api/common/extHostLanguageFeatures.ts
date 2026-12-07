@@ -2520,9 +2520,9 @@ export class ExtHostLanguageFeatures extends CoreDisposable implements extHostPr
 
 	// --- declaration
 
-	registerDefinitionProvider(extension: IExtensionDescription, selector: vscode.DocumentSelector, provider: vscode.DefinitionProvider): vscode.Disposable {
+	registerDefinitionProvider(extension: IExtensionDescription, selector: vscode.DocumentSelector, provider: vscode.DefinitionProvider, isFallback?: boolean): vscode.Disposable {
 		const handle = this._addNewAdapter(new DefinitionAdapter(this._documents, provider), extension);
-		this._proxy.$registerDefinitionSupport(handle, this._transformDocumentSelector(selector, extension));
+		this._proxy.$registerDefinitionSupport(handle, this._transformDocumentSelector(selector, extension), isFallback);
 		return this._createDisposable(handle);
 	}
 

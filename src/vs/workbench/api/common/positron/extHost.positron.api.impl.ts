@@ -301,6 +301,9 @@ export function createPositronApiFactoryAndRegisterActors(accessor: ServicesAcce
 		};
 
 		const languages: typeof positron.languages = {
+			registerDefinitionFallbackProvider(selector: vscode.DocumentSelector, provider: vscode.DefinitionProvider): vscode.Disposable {
+				return extHostLanguageFeatures.registerDefinitionProvider(extension, selector, provider, true);
+			},
 			registerStatementRangeProvider(
 				selector: vscode.DocumentSelector,
 				provider: positron.StatementRangeProvider): vscode.Disposable {
