@@ -148,6 +148,7 @@ export interface ICompositeBarOptions {
 	readonly dndHandler: ICompositeDragAndDrop;
 	readonly activityHoverOptions: IActivityHoverOptions;
 	readonly preventLoopNavigation?: boolean;
+	readonly hideCompositeInSwitcher?: (compositeId: string) => boolean;
 
 	readonly getActivityAction: (compositeId: string) => CompositeBarAction;
 	readonly getCompositePinnedAction: (compositeId: string) => IAction;
@@ -524,10 +525,11 @@ export class CompositeBar extends Widget implements ICompositeBar {
 			return; // We have not been rendered yet so there is nothing to update.
 		}
 
-		let compositesToShow = this.model.visibleItems.filter(item =>
-			item.pinned
-			|| (this.model.activeItem && this.model.activeItem.id === item.id) /* Show the active composite even if it is not pinned */
-		).map(item => item.id);
+		const activeItem = this.model.activeItem;
+		const activeId = activeItem && !this.options.hideCompositeInSwitcher?.(activeItem.id) ? activeItem.id : undefined;
+		let compositesToShow = this.model.visibleItems
+			.filter(item => !this.options.hideCompositeInSwitcher?.(item.id) && (item.pinned || item.id === activeId))
+			.map(item => item.id);
 
 		// Ensure we are not showing more composites than we have height for
 		let maxVisible = compositesToShow.length;
@@ -553,9 +555,9 @@ export class CompositeBar extends Widget implements ICompositeBar {
 		}
 
 		// We always try show the active composite, so re-add it if it was sliced out
-		if (this.model.activeItem && compositesToShow.every(compositeId => !!this.model.activeItem && compositeId !== this.model.activeItem.id)) {
-			size += this.compositeSizeInBar.get(this.model.activeItem.id)!;
-			compositesToShow.push(this.model.activeItem.id);
+		if (activeId && !compositesToShow.includes(activeId)) {
+			size += this.compositeSizeInBar.get(activeId)!;
+			compositesToShow.push(activeId);
 		}
 
 		// The active composite might have pushed us over the limit
@@ -573,7 +575,7 @@ export class CompositeBar extends Widget implements ICompositeBar {
 
 		// Check if we need to make extra room for the overflow action
 		while (size > limit && compositesToShow.length) {
-			const removedComposite = compositesToShow.length > 1 && compositesToShow[compositesToShow.length - 1] === this.model.activeItem?.id ?
+			const removedComposite = compositesToShow.length > 1 && compositesToShow[compositesToShow.length - 1] === activeId ?
 				compositesToShow.splice(compositesToShow.length - 2, 1)[0] : compositesToShow.pop();
 			size -= this.compositeSizeInBar.get(removedComposite!)!;
 		}
@@ -648,7 +650,9 @@ export class CompositeBar extends Widget implements ICompositeBar {
 		}
 
 		overflowingIds = overflowingIds.filter(compositeId => !this.visibleComposites.includes(compositeId));
-		return this.model.visibleItems.filter(c => overflowingIds.includes(c.id)).map(item => { return { id: item.id, name: this.getAction(item.id)?.label || item.name }; });
+		return this.model.visibleItems
+			.filter(item => overflowingIds.includes(item.id) && !this.options.hideCompositeInSwitcher?.(item.id))
+			.map(item => ({ id: item.id, name: this.getAction(item.id)?.label || item.name }));
 	}
 
 	private showContextMenu(targetWindow: Window, e: MouseEvent | GestureEvent): void {
@@ -663,6 +667,7 @@ export class CompositeBar extends Widget implements ICompositeBar {
 
 	getContextMenuActions(e?: MouseEvent | GestureEvent): IAction[] {
 		const actions: IAction[] = this.model.visibleItems
+			.filter(item => !this.options.hideCompositeInSwitcher?.(item.id))
 			.map(({ id, name, activityAction }) => {
 				const isPinned = this.isPinned(id);
 				return toAction({

@@ -26,7 +26,7 @@ import { IExpression } from '../../../../base/common/glob.js';
 /**
  * Explorer viewlet id.
  */
-export const VIEWLET_ID = 'workbench.view.explorer';
+export { EXPLORER_VIEWLET_ID as VIEWLET_ID } from '../../../common/views.js';
 
 /**
  * Explorer file view id.

@@ -35,6 +35,8 @@ import { TopActionBarQuartoBooks } from './components/topActionBarQuartoBooks.js
 import { useTopActionBarVisibility } from './positronTopActionBarVisibility.js';
 import { hasTopActionBarActions, TopActionBarContributedActions } from './components/topActionBarContributedActions.js';
 import { SAVE_ALL_COMMAND_ID } from '../../../contrib/files/browser/fileConstants.js';
+import { EXPLORER_VIEWLET_ID } from '../../../common/views.js';
+import { VIEWLET_ID as SEARCH_VIEWLET_ID } from '../../../services/search/common/search.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { LayoutSettings } from '../../../services/layout/browser/layoutService.js';
 import { usePositronConfiguration } from '../../../../base/browser/positronReactHooks.js';
@@ -131,10 +133,6 @@ export const PositronTopActionBar = (props: PositronTopActionBarProps) => {
 		/>
 	);
 
-	// When the left region's built-in actions are hidden, don't render a leading separator for the
-	// actions contributed by extensions.
-	const showLeftBuiltins = visibility.newMenu || visibility.openMenu || visibility.saveAll;
-
 	// Main useEffect.
 	useEffect(() => {
 		// Create the disposable store for cleanup.
@@ -172,10 +170,21 @@ export const PositronTopActionBar = (props: PositronTopActionBarProps) => {
 									icon={ThemeIcon.fromId('positron-save-all')}
 								/>
 							)}
+							<ActionBarCommandButton
+								ariaLabel={CommandCenter.title(SEARCH_VIEWLET_ID)}
+								commandId={SEARCH_VIEWLET_ID}
+								icon={ThemeIcon.fromId('search-view-icon')}
+							/>
+							<ActionBarSeparator />
+							<ActionBarCommandButton
+								ariaLabel={CommandCenter.title(EXPLORER_VIEWLET_ID)}
+								commandId={EXPLORER_VIEWLET_ID}
+								icon={ThemeIcon.fromId('explorer-view-icon')}
+							/>
 							<TopActionBarContributedActions
+								showLeadingSeparator
 								actionGroups={leftActions}
 								contextKeyService={contextKeyService}
-								showLeadingSeparator={showLeftBuiltins}
 							/>
 						</ActionBarRegion>
 						{showCenterRegion && (
