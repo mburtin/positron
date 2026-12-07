@@ -36,7 +36,7 @@ import { ContextKeyExpr, IContextKeyService } from '../../../../platform/context
 import { IsSessionsWindowContext } from '../../../common/contextkeys.js';
 import { Categories } from '../../../../platform/action/common/actionCommonCategories.js';
 import { getContextMenuActions } from '../../../../platform/actions/browser/menuEntryActionViewItem.js';
-import { IViewDescriptorService, ViewContainerLocation, ViewContainerLocationToString } from '../../../common/views.js';
+import { EXPLORER_VIEWLET_ID, IViewDescriptorService, ViewContainerLocation, ViewContainerLocationToString } from '../../../common/views.js';
 import { IExtensionService } from '../../../services/extensions/common/extensions.js';
 import { IWorkbenchEnvironmentService } from '../../../services/environment/common/environmentService.js';
 import { IViewsService } from '../../../services/views/common/viewsService.js';
@@ -47,6 +47,7 @@ import { windowStorageKey } from '../../../services/positronNewUI/common/newUISt
 import { PositronNewUIDisabledContext } from '../../../services/positronNewUI/common/newUIContextKeys.js';
 import { isNewUIEnabled } from '../../../services/positronNewUI/common/newUIStartup.js';
 // --- End Positron ---
+import { VIEWLET_ID as SEARCH_VIEWLET_ID } from '../../../services/search/common/search.js';
 
 export class ActivitybarPart extends Part {
 
@@ -465,11 +466,20 @@ export class ActivityBarCompositeBar extends PaneCompositeBar {
 		super(location,
 			{
 				...options,
+				hideCompositeInSwitcher: id => location === ViewContainerLocation.Sidebar
+					&& (id === SEARCH_VIEWLET_ID || id === EXPLORER_VIEWLET_ID)
+					&& layoutService.isVisible(Parts.POSITRON_TOP_ACTION_BAR_PART),
 				fillExtraContextMenuActions: (actions, e) => {
 					options.fillExtraContextMenuActions(actions, e);
 					this.fillContextMenuActions(actions, e);
 				}
 			}, part, paneCompositePart, instantiationService, storageService, extensionService, viewDescriptorService, viewService, contextKeyService, environmentService, layoutService, configurationService);
+
+		this._register(layoutService.onDidChangePartVisibility(e => {
+			if (e.partId === Parts.POSITRON_TOP_ACTION_BAR_PART && this.lastLayoutDimensions) {
+				this.layout(this.lastLayoutDimensions.width, this.lastLayoutDimensions.height);
+			}
+		}));
 
 		if (globalActivities) {
 			this.globalCompositeBar = this._register(instantiationService.createInstance(GlobalCompositeBar, () => this.getContextMenuActions(), (theme: IColorTheme) => this.options.colors(theme), this.options.activityHoverOptions));
