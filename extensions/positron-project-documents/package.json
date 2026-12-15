@@ -38,12 +38,12 @@
 				{
 					"id": "positron-project-documents-results",
 					"title": "%view.results%",
-					"icon": "$(file-media)"
+					"icon": "media/results.svg"
 				},
 				{
 					"id": "positron-project-documents-quarto",
 					"title": "%view.quarto%",
-					"icon": "$(file-code)"
+					"icon": "$(positron-quarto)"
 				}
 			]
 		},

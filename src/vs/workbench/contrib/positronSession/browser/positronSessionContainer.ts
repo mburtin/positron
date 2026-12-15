@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+import { FileAccess } from '../../../../base/common/network.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
 import { ViewPaneContainer } from '../../../browser/parts/views/viewPaneContainer.js';
@@ -13,7 +14,9 @@ import { Codicon } from '../../../../base/common/codicons.js';
 
 export const POSITRON_SESSION_VIEW_ID = 'workbench.panel.positronSession';
 
-// The Positron variables view icon.
+export const positronVariablesIcon = FileAccess.asBrowserUri('vs/workbench/browser/media/positron-variables.svg');
+
+// Keep the session theme icon for views such as Packages.
 export const positronSessionViewIcon = registerIcon(
 	'positron-session-view-icon',
 	Codicon.positronVariablesView,
@@ -34,7 +37,7 @@ export const POSITRON_SESSION_CONTAINER: ViewContainer = Registry.as<IViewContai
 			value: nls.localize('positron.session', "Session"),
 			original: 'Session'
 		},
-		icon: positronSessionViewIcon,
+		icon: positronVariablesIcon,
 		order: 1,
 		ctorDescriptor: new SyncDescriptor(ViewPaneContainer, [POSITRON_SESSION_VIEW_ID, { mergeViewWithContainerWhenSingleView: true }]),
 		storageId: POSITRON_SESSION_VIEW_ID,

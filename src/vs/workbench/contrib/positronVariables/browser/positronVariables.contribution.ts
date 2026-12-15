@@ -19,7 +19,7 @@ import { ICommandAndKeybindingRule, KeybindingWeight, KeybindingsRegistry } from
 import { IWorkbenchContributionsRegistry, Extensions as WorkbenchExtensions, IWorkbenchContribution } from '../../../common/contributions.js';
 import { Extensions as ViewContainerExtensions, IViewDescriptorService, IViewsRegistry, ViewContainer } from '../../../common/views.js';
 import { POSITRON_VARIABLES_COLLAPSE, POSITRON_VARIABLES_COPY_AS_HTML, POSITRON_VARIABLES_COPY_AS_TEXT, POSITRON_VARIABLES_EXPAND } from './positronVariablesIdentifiers.js';
-import { POSITRON_SESSION_CONTAINER, positronSessionViewIcon } from '../../positronSession/browser/positronSessionContainer.js';
+import { POSITRON_SESSION_CONTAINER, positronVariablesIcon } from '../../positronSession/browser/positronSessionContainer.js';
 
 // The Positron variables view identifier.
 export const POSITRON_VARIABLES_VIEW_ID = 'workbench.panel.positronVariables';
@@ -36,7 +36,7 @@ Registry.as<IViewsRegistry>(ViewContainerExtensions.ViewsRegistry).registerViews
 			ctorDescriptor: new SyncDescriptor(PositronVariablesViewPane),
 			canToggleVisibility: true,
 			canMoveView: true,
-			containerIcon: positronSessionViewIcon,
+			containerIcon: positronVariablesIcon,
 			openCommandActionDescriptor: {
 				id: 'workbench.action.positron.toggleVariables',
 				mnemonicTitle: nls.localize({ key: 'miToggleVariables', comment: ['&& denotes a mnemonic'] }, "&&Variables"),
