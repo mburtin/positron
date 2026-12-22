@@ -13,11 +13,16 @@ import { PositronConsoleActiveHasSessionContext, PositronConsoleActiveSessionMod
 import { LanguageRuntimeSessionMode } from '../../../services/languageRuntime/common/languageRuntimeService.js';
 import { CONSOLE_TABS_ENABLED_SETTING_ID, IPositronConsoleService, POSITRON_CONSOLE_VIEW_ID } from '../../../services/positronConsole/browser/interfaces/positronConsoleService.js';
 import { LANGUAGE_RUNTIME_RENAME_ACTIVE_SESSION_ID } from '../../languageRuntime/browser/languageRuntimeActions.js';
+import { UNIFIED_SESSIONS_ENABLED_KEY } from '../../positronUnifiedSessions/common/unifiedSessions.js';
 import { consoleRenameTitle, IConsoleTabsCommandOptions, PositronConsoleTabsCommandId } from '../common/positronConsoleTabsCommands.js';
 
 const category: ILocalizedString = localize2('positron.console.category', "Console");
 
 const consoleTabsEnabled = ContextKeyExpr.has(`config.${CONSOLE_TABS_ENABLED_SETTING_ID}`);
+
+// The unified Console and Terminal tab always shows its list, since it is the only way to reach
+// the terminals, so the tab commands don't apply there.
+const separateConsoleView = ContextKeyExpr.has(`config.${UNIFIED_SESSIONS_ENABLED_KEY}`).negate();
 
 /**
  * Turns the console tab list on or off. Focus moves to the active console's input if asked to,
@@ -58,6 +63,7 @@ export class SwitchConsoleAction extends Action2 {
 				when: ContextKeyExpr.and(
 					ContextKeyExpr.equals('view', POSITRON_CONSOLE_VIEW_ID),
 					consoleTabsEnabled.negate(),
+					separateConsoleView,
 					ContextKeyExpr.greater(PositronConsoleInstanceCountContext.key, 1)
 				),
 			}],
@@ -90,7 +96,7 @@ export class ShowConsoleTabsAction extends Action2 {
 			title: localize2('positron.console.showTabs.title', "Show Tabs"),
 			category,
 			f1: true,
-			precondition: consoleTabsEnabled.negate(),
+			precondition: ContextKeyExpr.and(separateConsoleView, consoleTabsEnabled.negate()),
 			metadata: {
 				description: localize('positron.console.showTabs.description', "Show the console tab list. It shows while two or more consoles are open."),
 			},
@@ -113,7 +119,7 @@ export class HideConsoleTabsAction extends Action2 {
 			title: localize2('positron.console.hideTabs.title', "Hide Tabs"),
 			category,
 			f1: true,
-			precondition: consoleTabsEnabled,
+			precondition: ContextKeyExpr.and(separateConsoleView, consoleTabsEnabled),
 			metadata: {
 				description: localize('positron.console.hideTabs.description', "Hide the console tab list and switch consoles from a dropdown in the Console view title instead."),
 			},

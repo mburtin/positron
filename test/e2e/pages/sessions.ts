@@ -1070,9 +1070,9 @@ export class Sessions {
 			await this.page.waitForTimeout(500);
 			await this.renameMenuItem.click();
 
-			// input the new name
-			await expect(sessionTab.getByRole('textbox')).toBeVisible();
-			await sessionTab.getByRole('textbox').fill(newName);
+			// Compact tabs use the existing full-width rename prompt.
+			const renameInput = sessionTab.getByRole('textbox').or(this.quickinput.quickInput).filter({ visible: true });
+			await renameInput.fill(newName);
 			await this.page.keyboard.press('Enter');
 		});
 	}

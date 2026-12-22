@@ -463,6 +463,32 @@ describe('ConsoleTab', () => {
 		});
 	});
 
+	it('selects an already active console again when a terminal owns the unified selection', async () => {
+		const instance = addActiveConsoleInstance('unified-session', 'My Python Session');
+		const onChangeSession = vi.fn();
+		rtl.render(
+			<PositronConsoleContextProvider>
+				<ConsoleTab
+					canHideTabs={false}
+					hideSessionName={false}
+					hoverManager={hoverManager}
+					positronConsoleInstance={instance}
+					selected={false}
+					width={200}
+					onChangeSession={onChangeSession}
+					onSessionNameHiddenChange={() => { }}
+				/>
+			</PositronConsoleContextProvider>
+		);
+		const tab = screen.getByRole('tab', { name: 'My Python Session' });
+		expect(tab).toHaveAttribute('aria-selected', 'false');
+		await userEvent.setup().click(tab);
+		expect(onChangeSession).toHaveBeenCalledWith(instance);
+		fireEvent.mouseDown(tab, { button: 2 });
+		const actions = showContextMenu.mock.calls.at(-1)![0].getActions() as IAction[];
+		expect(actions.map(action => action.label)).not.toContain('Hide Tabs');
+	});
+
 	describe('compact', () => {
 		function renderCompactTab(sessionId: string, hasSession = true) {
 			const instance = addActiveConsoleInstance(sessionId, 'My Python Session');

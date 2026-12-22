@@ -3,6 +3,9 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { IsSessionsWindowContext } from '../../../common/contextkeys.js';
+import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
+import { UNIFIED_SESSIONS_ENABLED_KEY } from '../../positronUnifiedSessions/common/unifiedSessions.js';
 import { getFontSnippets } from '../../../../base/browser/fonts.js';
 import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import { Schemas } from '../../../../base/common/network.js';
@@ -126,6 +129,9 @@ const VIEW_CONTAINER = Registry.as<IViewContainersRegistry>(ViewContainerExtensi
 }, ViewContainerLocation.Panel, { doNotRegisterOpenCommand: true, isDefault: true });
 Registry.as<IViewsRegistry>(ViewContainerExtensions.ViewsRegistry).registerViews([{
 	id: TERMINAL_VIEW_ID,
+	// --- Start Positron ---
+	when: ContextKeyExpr.or(IsSessionsWindowContext, ContextKeyExpr.has(`config.${UNIFIED_SESSIONS_ENABLED_KEY}`).negate()),
+	// --- End Positron ---
 	name: nls.localize2('terminal', "Terminal"),
 	containerIcon: terminalViewIcon,
 	canToggleVisibility: true,

@@ -42,6 +42,13 @@ import { buildRuntimesDropdown } from '../common/sessionDropdownUtils.js';
 import { PositronConsoleTabsCommandId } from '../common/positronConsoleTabsCommands.js';
 import { SwitchConsoleActionViewItem } from './switchConsoleActionViewItem.js';
 
+import { IUnifiedSessionsState, UNIFIED_SESSIONS_ENABLED_KEY, UnifiedTerminalSelectedContext } from '../../positronUnifiedSessions/common/unifiedSessions.js';
+import { UnifiedSessionsCore } from '../../positronUnifiedSessions/browser/unifiedSessionsCore.js';
+import { UnifiedTerminalIconStyle } from '../../positronUnifiedSessions/browser/unifiedTerminalIconStyle.js';
+import { PositronConsoleContextProvider } from './positronConsoleContext.js';
+import { ITerminalGroupService, ITerminalService } from '../../terminal/browser/terminal.js';
+import { TerminalCommandId } from '../../terminal/common/terminal.js';
+
 /**
  * PositronConsoleViewPane class.
  */
@@ -99,6 +106,8 @@ export class PositronConsoleViewPane extends PositronViewPane implements IReactC
 	 * Gets or sets the PositronConsoleFocused context key.
 	 */
 	private _positronConsoleFocusedContextKey: IContextKey<boolean>;
+	private readonly _terminalSelectedContextKey: IContextKey<boolean>;
+	private readonly _unifiedIconStyle = this._register(new MutableDisposable<UnifiedTerminalIconStyle>());
 
 	/**
 	 * Holds session dropdown button
@@ -160,6 +169,7 @@ export class PositronConsoleViewPane extends PositronViewPane implements IReactC
 	}
 
 	focusChanged(focused: boolean) {
+		focused = focused && !this.terminalSelected;
 		this._positronConsoleFocusedContextKey.set(focused);
 
 		if (focused) {
@@ -227,6 +237,9 @@ export class PositronConsoleViewPane extends PositronViewPane implements IReactC
 		@IRuntimeSessionService private readonly runtimeSessionService: IRuntimeSessionService,
 		@IThemeService themeService: IThemeService,
 		@IViewDescriptorService viewDescriptorService: IViewDescriptorService,
+		@IUnifiedSessionsState private readonly unifiedSessionsState: IUnifiedSessionsState,
+		@ITerminalGroupService private readonly terminalGroupService: ITerminalGroupService,
+		@ITerminalService private readonly terminalService: ITerminalService,
 	) {
 		super(
 			options,
@@ -242,6 +255,13 @@ export class PositronConsoleViewPane extends PositronViewPane implements IReactC
 
 		// Bind the context keys
 		this._positronConsoleFocusedContextKey = PositronConsoleFocused.bindTo(contextKeyService);
+		this._terminalSelectedContextKey = UnifiedTerminalSelectedContext.bindTo(contextKeyService);
+		this._terminalSelectedContextKey.set(this.terminalSelected);
+		this._register(this.unifiedSessionsState.onDidChangeSelection(() => {
+			this._terminalSelectedContextKey.set(this.terminalSelected);
+			this._positronConsoleFocusedContextKey.set(!this.terminalSelected && DOM.isAncestorOfActiveElement(this.element));
+			this.terminalGroupService.updateVisibility();
+		}));
 		this._positronConsoleInstanceCountContextKey = PositronConsoleInstanceCountContext.bindTo(contextKeyService);
 		this._positronConsoleActiveSessionModeContextKey = PositronConsoleActiveSessionModeContext.bindTo(contextKeyService);
 		this._positronConsoleActiveHasSessionContextKey = PositronConsoleActiveHasSessionContext.bindTo(contextKeyService);
@@ -250,6 +270,9 @@ export class PositronConsoleViewPane extends PositronViewPane implements IReactC
 		this._register(this.onDidChangeBodyVisibility(visible => {
 			// Relay event for our `IReactComponentContainer` implementation
 			this._onVisibilityChangedEmitter.fire(visible);
+			if (this.unifiedSessionsState.enabled) {
+				this.terminalGroupService.updateVisibility();
+			}
 		}));
 
 		this._register(this.runtimeSessionService.onDidStartRuntime(() => this.updateActions()));
@@ -259,6 +282,11 @@ export class PositronConsoleViewPane extends PositronViewPane implements IReactC
 		// Rebuild the session dropdown so "Start Agent Console Session..." follows
 		// ai.enabled and ai.agentSessions.enabled.
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
+			if (e.affectsConfiguration(UNIFIED_SESSIONS_ENABLED_KEY)) {
+				this._terminalSelectedContextKey.set(this.terminalSelected);
+				this.renderSessions();
+				this.updateActions();
+			}
 			if (e.affectsConfiguration(AI_ENABLED_KEY) || e.affectsConfiguration(AGENT_SESSIONS_ENABLED_KEY)) {
 				this.updateActions();
 			}
@@ -277,6 +305,9 @@ export class PositronConsoleViewPane extends PositronViewPane implements IReactC
 		// Update the context keys that describe the active console when it changes.
 		this._register(this.positronConsoleService.onDidChangeActivePositronConsoleInstance(() => {
 			this.updateActiveConsoleContext();
+			if (this.unifiedSessionsState.enabled) {
+				this.unifiedSessionsState.selectTerminal(undefined);
+			}
 		}));
 	}
 
@@ -284,6 +315,7 @@ export class PositronConsoleViewPane extends PositronViewPane implements IReactC
 	 * Dispose.
 	 */
 	public override dispose(): void {
+		this._terminalSelectedContextKey.reset();
 		// Call the base class's method.
 		super.dispose();
 	}
@@ -306,9 +338,7 @@ export class PositronConsoleViewPane extends PositronViewPane implements IReactC
 
 		// Render the Positron console.
 		this._positronReactRenderer = this._register(new PositronReactRenderer(this._positronConsoleContainer));
-		this._positronReactRenderer.render(
-			<PositronConsole reactComponentContainer={this} />
-		);
+		this.renderSessions();
 
 		// Create a focus tracker that updates the PositronConsoleFocused context key.
 		const focusTracker = this._register(DOM.trackFocus(this.element));
@@ -325,6 +355,10 @@ export class PositronConsoleViewPane extends PositronViewPane implements IReactC
 	 * Called by `super.focus()`.
 	 */
 	override focusElement(): void {
+		if (this.terminalSelected) {
+			this.terminalGroupService.activeInstance?.focus(true);
+			return;
+		}
 		// Trigger event that eventually causes console input widgets (main
 		// input, readline input, or restart buttons) to focus. Must be after
 		// the super call.
@@ -380,6 +414,33 @@ export class PositronConsoleViewPane extends PositronViewPane implements IReactC
 			}
 		}
 		return super.createActionViewItem(action, options);
+	}
+
+	private get terminalSelected(): boolean {
+		return this.unifiedSessionsState.enabled && this.unifiedSessionsState.selectedTerminalId !== undefined;
+	}
+
+	/** Render the optional unified content without replacing the Console view itself. */
+	private renderSessions(): void {
+		if (!this._positronReactRenderer) {
+			return;
+		}
+		if (this.unifiedSessionsState.enabled) {
+			this._unifiedIconStyle.value = this.instantiationService.createInstance(UnifiedTerminalIconStyle, this.element);
+			this._positronReactRenderer.render(
+				<PositronConsoleContextProvider>
+					<UnifiedSessionsCore
+						reactComponentContainer={this}
+						terminalGroupService={this.terminalGroupService}
+						terminalService={this.terminalService}
+						unifiedState={this.unifiedSessionsState}
+					/>
+				</PositronConsoleContextProvider>
+			);
+		} else {
+			this._unifiedIconStyle.clear();
+			this._positronReactRenderer.render(<PositronConsole reactComponentContainer={this} />);
+		}
 	}
 
 	private updateSessionDropdown(dropdownAction: Action): void {
@@ -439,6 +500,16 @@ export class PositronConsoleViewPane extends PositronViewPane implements IReactC
 					this.commandService.executeCommand(LANGUAGE_RUNTIME_START_NEW_AGENT_SESSION_ID);
 				})
 			);
+		}
+
+		if (this.unifiedSessionsState.enabled) {
+			dropdownMenuActions.push(new Separator(), new Action(
+				'unifiedSessions.newTerminal',
+				localize('positron.unifiedSessions.newTerminal', "New Terminal"),
+				undefined,
+				true,
+				() => this.commandService.executeCommand(TerminalCommandId.New)
+			));
 		}
 
 		// Separators are plain IActions with nothing to dispose.

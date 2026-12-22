@@ -73,6 +73,8 @@ function getUnreadExecutionsAriaLabel(sessionName: string, count: number): strin
 interface ConsoleTabProps {
 	readonly positronConsoleInstance: IPositronConsoleInstance;
 	readonly width: number; // The width of the console tab list.
+	readonly selected?: boolean; // Overrides the active console while a terminal is selected.
+	readonly canHideTabs?: boolean;
 	readonly compact?: boolean; // Set when the tab list only has room for icons.
 	readonly hideSessionName: boolean; // Set when any tab has no room for its name.
 	readonly hoverManager: IHoverManager | undefined; // Shared by every tab in the list.
@@ -80,7 +82,7 @@ interface ConsoleTabProps {
 	readonly onChangeSession: (instance: IPositronConsoleInstance) => void;
 }
 
-export const ConsoleTab = ({ positronConsoleInstance, width, compact, hideSessionName, hoverManager, onSessionNameHiddenChange, onChangeSession }: ConsoleTabProps) => {
+export const ConsoleTab = ({ positronConsoleInstance, width, compact, selected, canHideTabs = true, hideSessionName, hoverManager, onSessionNameHiddenChange, onChangeSession }: ConsoleTabProps) => {
 
 	// Context
 	const services = usePositronReactServicesContext();
@@ -111,7 +113,7 @@ export const ConsoleTab = ({ positronConsoleInstance, width, compact, hideSessio
 	const sessionNameRef = useRef<HTMLParagraphElement>(null);
 
 	// Variables
-	const isActiveTab = positronConsoleContext.activePositronConsoleInstance?.sessionMetadata.sessionId === positronConsoleInstance.sessionId;
+	const isActiveTab = selected ?? (positronConsoleContext.activePositronConsoleInstance?.sessionMetadata.sessionId === positronConsoleInstance.sessionId);
 	const hasUnreadExecutions = !isActiveTab && unreadExecutionCount > 0;
 
 	useEffect(() => {
@@ -376,17 +378,19 @@ export const ConsoleTab = ({ positronConsoleInstance, width, compact, hideSessio
 			}
 		});
 
-		actions.push(new Separator());
+		if (canHideTabs) {
+			actions.push(new Separator());
 
-		// Add the hide tabs action
-		actions.push({
-			id: PositronConsoleTabsCommandId.HideTabs,
-			label: consoleHideTabsTitle,
-			tooltip: '',
-			class: undefined,
-			enabled: true,
-			run: () => services.commandService.executeCommand(PositronConsoleTabsCommandId.HideTabs, { focusConsole: true } satisfies IConsoleTabsCommandOptions)
-		});
+			// Add the hide tabs action
+			actions.push({
+				id: PositronConsoleTabsCommandId.HideTabs,
+				label: consoleHideTabsTitle,
+				tooltip: '',
+				class: undefined,
+				enabled: true,
+				run: () => services.commandService.executeCommand(PositronConsoleTabsCommandId.HideTabs, { focusConsole: true } satisfies IConsoleTabsCommandOptions)
+			});
+		}
 
 		// Show the context menu.
 		services.contextMenuService.showContextMenu({
@@ -584,8 +588,8 @@ export const ConsoleTab = ({ positronConsoleInstance, width, compact, hideSessio
 			aria-label={hasUnreadExecutions ?
 				getUnreadExecutionsAriaLabel(sessionName, unreadExecutionCount) :
 				sessionName}
-			aria-selected={positronConsoleContext.activePositronConsoleInstance?.sessionMetadata.sessionId === positronConsoleInstance.sessionId}
-			className={`tab-button ${positronConsoleContext.activePositronConsoleInstance?.sessionMetadata.sessionId === positronConsoleInstance.sessionId && 'tab-button--active'}${compact ? ' tab-button--compact' : ''}`}
+			aria-selected={isActiveTab}
+			className={`tab-button ${isActiveTab ? 'tab-button--active' : ''}${compact ? ' tab-button--compact' : ''}`}
 			data-testid={`console-tab-${positronConsoleInstance.sessionMetadata.sessionId}`}
 			role='tab'
 			tabIndex={isActiveTab ? 0 : -1}

@@ -5,6 +5,8 @@
 
 import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
+import { TestConfigurationService } from '../../../../../platform/configuration/test/common/testConfigurationService.js';
 import { Event } from '../../../../../base/common/event.js';
 import { IReactComponentContainer } from '../../../../../base/browser/positronReactRenderer.js';
 import { createTestContainer } from '../../../../../test/vitest/positronTestContainer.js';
@@ -131,6 +133,20 @@ describe('ConsoleCore', () => {
 		renderConsoleCore(300);
 
 		expect(screen.getByTestId('console-tab-list')).toHaveStyle({ width: '180px' });
+	});
+
+	it.each(['left', 'right'])('puts the tab list on the %s and resizes in the correct direction', async location => {
+		await (ctx.get(IConfigurationService) as TestConfigurationService).setUserConfiguration('console.tabs.location', location);
+		consoleContext.positronConsoleInstances = [
+			stubInterface<IPositronConsoleInstance>({ sessionId: 'r' }),
+			stubInterface<IPositronConsoleInstance>({ sessionId: 'python' }),
+		];
+		renderConsoleCore();
+		const tabList = screen.getByTestId('console-tab-list');
+		const splitter = screen.getByTestId('vertical-splitter');
+		expect(location === 'left' ? tabList.nextElementSibling : tabList.previousElementSibling).toBe(splitter);
+		await dragSplitter(480, location === 'left' ? 440 : 520);
+		expect(tabList).toHaveStyle({ width: '80px' });
 	});
 
 	describe('compact tab list', () => {

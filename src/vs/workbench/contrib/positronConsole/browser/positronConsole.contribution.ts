@@ -34,7 +34,7 @@ import { InlineCompletionContextKeys } from '../../../../editor/contrib/inlineCo
 // The Positron console view icon.
 const positronConsoleViewIcon = registerIcon(
 	'positron-console-view-icon',
-	Codicon.positronConsoleView,
+	Codicon.terminal,
 	nls.localize('positronConsoleViewIcon', 'View icon of the Positron console view.')
 );
 
