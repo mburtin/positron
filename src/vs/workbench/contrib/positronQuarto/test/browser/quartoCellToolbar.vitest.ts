@@ -5,8 +5,15 @@
 
 /// <reference types="@testing-library/jest-dom/vitest" />
 
+// eslint-disable-next-line local/code-import-patterns -- Query the native toolbar buttons by accessible name.
+import { within } from '@testing-library/dom';
+import { ICommandService } from '../../../../../platform/commands/common/commands.js';
+import { MockContextKeyService } from '../../../../../platform/keybinding/test/common/mockKeybindingService.js';
+import { TestConfigurationService } from '../../../../../platform/configuration/test/common/testConfigurationService.js';
+import { QuartoCellToolbarController } from '../../browser/quartoCellToolbarController.js';
+import { IQuartoDocumentModelService } from '../../browser/quartoDocumentModelService.js';
 import { URI } from '../../../../../base/common/uri.js';
-import { Event } from '../../../../../base/common/event.js';
+import { Emitter, Event } from '../../../../../base/common/event.js';
 import { createLightTestContainer } from '../../../../../test/vitest/lightTestContainer.js';
 import { stubInterface } from '../../../../../test/vitest/stubInterface.js';
 import { NullLogService } from '../../../../../platform/log/common/log.js';
@@ -17,6 +24,11 @@ import { IManagedHover } from '../../../../../base/browser/ui/hover/hover.js';
 import { IHoverService } from '../../../../../platform/hover/browser/hover.js';
 import { IKeybindingService } from '../../../../../platform/keybinding/common/keybinding.js';
 import { QuartoDocumentModel } from '../../browser/quartoDocumentModel.js';
+import { QuartoCellFrames } from '../../browser/quartoCellFrames.js';
+import { ICursorSelectionChangedEvent } from '../../../../../editor/common/cursorEvents.js';
+import { IEditorDecorationsCollection } from '../../../../../editor/common/editorCommon.js';
+import { Selection } from '../../../../../editor/common/core/selection.js';
+import { Range } from '../../../../../editor/common/core/range.js';
 import { QuartoCellToolbar } from '../../browser/quartoCellToolbar.js';
 import { createTestRuntimeStartupService } from './quartoTestRuntimeStartupService.js';
 import { CellExecutionState } from '../../common/quartoExecutionTypes.js';
@@ -229,7 +241,7 @@ y = 2
 	});
 });
 
-describe('QuartoCellToolbar - Execution State DOM', () => {
+describe('Quarto cell frames and toolbar DOM', () => {
 	const ctx = createLightTestContainer().build();
 	const logService = new NullLogService();
 	const runtimeStartupService = createTestRuntimeStartupService();
@@ -243,25 +255,110 @@ y = 2
 \`\`\`
 `;
 
+	it('keeps fences hidden across editor view class changes and centers their borders', () => {
+		const textModel = ctx.disposables.add(createTextModel(TWO_CELLS, null, undefined, URI.file('/test.qmd')));
+		const model = ctx.disposables.add(new QuartoDocumentModel(textModel, logService, runtimeStartupService));
+		const editorContainer = document.createElement('div');
+		const editorNode = editorContainer.appendChild(document.createElement('div'));
+		editorNode.className = 'monaco-editor';
+		const scrollLeft = vi.fn(() => 0);
+		const selectionChanged = ctx.disposables.add(new Emitter<ICursorSelectionChangedEvent>());
+		let selection = new Selection(2, 1, 2, 1);
+		const set = vi.fn<IEditorDecorationsCollection['set']>(() => []);
+		const clear = vi.fn();
+		const editor = stubInterface<ICodeEditor>({
+			addOverlayWidget: widget => document.body.appendChild(widget.getDomNode()),
+			removeOverlayWidget: widget => widget.getDomNode().remove(),
+			onDidScrollChange: Event.None,
+			onDidLayoutChange: Event.None,
+			onDidChangeViewZones: Event.None,
+			onDidChangeHiddenAreas: Event.None,
+			onDidChangeCursorSelection: selectionChanged.event,
+			getModel: () => textModel,
+			getContainerDomNode: () => editorContainer,
+			getDomNode: () => editorNode,
+			getScrollLeft: scrollLeft,
+			getSelections: () => [selection],
+			createDecorationsCollection: () => stubInterface<IEditorDecorationsCollection>({ set, clear }),
+			getPosition: () => selection.getPosition(),
+			getVisibleRangesPlusViewportAboveBelow: () => [new Range(1, 1, 10, 1)],
+			getTopForLineNumber: line => line * 40,
+			getBottomForLineNumber: line => line * 40 + 20,
+			getScrollTop: () => 0,
+			getLayoutInfo: () => stubInterface<EditorLayoutInfo>({
+				height: 500, contentLeft: 60, contentWidth: 420, verticalScrollbarWidth: 10,
+			}),
+		});
+		const frames = ctx.disposables.add(new QuartoCellFrames(editor, model));
+		const node = frames.getDomNode();
+		expect(node.children).toHaveLength(2);
+		expect(node.children[0]).toHaveClass('active');
+		expect(node.children[1]).not.toHaveClass('active');
+		expect(node.children[0]).toHaveStyle({ top: '50px', height: '80px' });
+
+		expect(node.children[0].firstElementChild).toHaveClass('quarto-cell-language');
+		expect(node.children[1].firstElementChild).toHaveClass('quarto-cell-language');
+		expect(node.children[0]).toHaveAttribute('data-language', 'python');
+		const decorations = () => set.mock.calls.at(-1)![0];
+		const hidden = () => decorations().filter(d => d.options.inlineClassName).map(d => textModel.getValueInRange(d.range));
+		const overlayWidth = () => editorContainer.style.getPropertyValue('--quarto-cell-overlay-width');
+		// Monaco replaces the view's class list when focus changes.
+		editorNode.className = 'monaco-editor focused';
+		expect(editorNode.matches('.quarto-source-cells > .monaco-editor')).toBe(true);
+		expect(overlayWidth()).toBe('403px');
+		expect(decorations().filter(d => d.options.isWholeLine).map(d => d.range)).toEqual([
+			new Range(1, 1, 3, 4), new Range(5, 1, 7, 4),
+		]);
+		scrollLeft.mockReturnValue(120);
+		expect(hidden()).toEqual(['```{python}', '```', '```{python}', '```']);
+		selection = new Selection(1, 1, 3, 4);
+		selectionChanged.fire(stubInterface<ICursorSelectionChangedEvent>({ selection, secondarySelections: [], oldSelections: null }));
+		expect(hidden()).toEqual(['```{python}', '```']);
+		expect(overlayWidth()).toBe('523px');
+		expect(node.children[0]).toHaveStyle({ top: '40px', height: '100px' });
+		expect(textModel.getValue()).toBe(TWO_CELLS);
+
+		selection = new Selection(2, 1, 2, 1);
+		textModel.setValue('Title\n\n' + TWO_CELLS.replace('{python}', '{R setup, echo=FALSE}'));
+		model.synchronize();
+		expect(node.children[0]).not.toHaveClass('active');
+		expect(node.children[0]).toHaveAttribute('data-language', 'r');
+		expect(hidden()).toEqual(['```{R setup, echo=FALSE}', '```', '```{python}', '```']);
+		selection = new Selection(3, 10, 3, 10);
+		selectionChanged.fire(stubInterface<ICursorSelectionChangedEvent>({ selection, secondarySelections: [], oldSelections: null }));
+		expect(hidden()).toEqual(['```', '```{python}', '```']);
+		expect(textModel.getLineContent(3)).toBe('```{R setup, echo=FALSE}');
+		frames.dispose();
+		expect(overlayWidth()).toBe('');
+		expect(editorContainer).not.toHaveClass('quarto-source-cells');
+		expect(clear).toHaveBeenCalledOnce();
+	});
+
 	/**
 	 * Build a toolbar for `cellIndex` of a two-cell document, along with the parsed
 	 * cells so a test can re-point the toolbar at a different one.
 	 */
-	function createToolbar(cellIndex = 0) {
+	function createToolbar(cellIndex = 0, selection = new Selection(2, 1, 2, 1), lineHeight = 22) {
 		const textModel = createTextModel(TWO_CELLS, null, undefined, URI.file('/test.qmd'));
 		ctx.disposables.add(textModel);
 		const model = new QuartoDocumentModel(textModel, logService, runtimeStartupService);
 		ctx.disposables.add(model);
 
 		const editor = stubInterface<ICodeEditor>({
-			addOverlayWidget: vi.fn(),
-			removeOverlayWidget: vi.fn(),
+			addOverlayWidget: widget => document.body.appendChild(widget.getDomNode()),
+			removeOverlayWidget: widget => widget.getDomNode().remove(),
 			onDidScrollChange: Event.None,
 			onDidLayoutChange: Event.None,
-			getTopForLineNumber: () => 0,
+			onDidChangeViewZones: Event.None,
+			onDidChangeHiddenAreas: Event.None,
+			onDidChangeCursorSelection: Event.None,
+			getSelections: () => [selection],
+			getTopForLineNumber: () => 80,
+			getBottomForLineNumber: () => 80 + lineHeight,
 			getScrollTop: () => 0,
 			getLayoutInfo: () => stubInterface<EditorLayoutInfo>({
 				height: 500,
+				contentLeft: 60,
 				verticalScrollbarWidth: 10,
 				minimap: stubInterface<EditorMinimapLayoutInfo>({ minimapWidth: 0 }),
 			}),
@@ -283,6 +380,82 @@ y = 2
 
 		return { toolbar, cells: model.cells, domNode: toolbar.getDomNode() };
 	}
+
+	it('routes the source toolbar to the clicked cell in console mode', () => {
+		const textModel = ctx.disposables.add(createTextModel(TWO_CELLS + '\n' + TWO_CELLS, null, undefined, URI.file('/test.qmd')));
+		const model = ctx.disposables.add(new QuartoDocumentModel(textModel, logService, runtimeStartupService));
+		const editorContainer = document.createElement('div');
+		const node = editorContainer.appendChild(document.createElement('div'));
+		const toolbars: QuartoCellToolbar[] = [];
+		const editor = stubInterface<ICodeEditor>({
+			getModel: () => textModel,
+			getContainerDomNode: () => editorContainer,
+			getDomNode: () => node,
+			getOption: (() => false) as ICodeEditor['getOption'],
+			getLayoutInfo: () => stubInterface<EditorLayoutInfo>({ contentLeft: 60, contentWidth: 420, height: 500, verticalScrollbarWidth: 10 }),
+			getVisibleRangesPlusViewportAboveBelow: () => [new Range(1, 1, 15, 1)],
+			getPosition: () => new Selection(2, 1, 2, 1).getPosition(),
+			getSelections: () => [new Selection(2, 1, 2, 1)],
+			getTopForLineNumber: line => line * 20,
+			getBottomForLineNumber: line => line * 20 + 20,
+			getScrollTop: () => 0,
+			getScrollLeft: () => 0,
+			createDecorationsCollection: () => stubInterface<IEditorDecorationsCollection>({ set: vi.fn(), clear: vi.fn() }),
+			addOverlayWidget: widget => {
+				if (widget instanceof QuartoCellToolbar) {
+					toolbars.push(widget);
+				}
+				node.appendChild(widget.getDomNode());
+			},
+			removeOverlayWidget: widget => widget.getDomNode().remove(),
+			focus: vi.fn(),
+			onDidChangeModel: Event.None,
+			onDidChangeModelLanguage: Event.None,
+			onDidChangeCursorPosition: Event.None,
+			onDidChangeCursorSelection: Event.None,
+			onDidLayoutChange: Event.None,
+			onDidScrollChange: Event.None,
+			onDidChangeViewZones: Event.None,
+			onDidChangeHiddenAreas: Event.None,
+			onMouseMove: Event.None,
+			onMouseLeave: Event.None,
+		});
+		const executeCommand = vi.fn();
+		ctx.disposables.add(new QuartoCellToolbarController(
+			editor, stubInterface<IQuartoDocumentModelService>({ getModel: () => model }), stubInterface(), new MockContextKeyService(),
+			stubInterface<IHoverService>({ setupManagedHover: () => stubInterface<IManagedHover>({ dispose: () => { } }) }),
+			stubInterface<IKeybindingService>({ lookupKeybinding: () => undefined }), stubInterface(), new TestConfigurationService(),
+			logService, stubInterface(), runtimeStartupService, stubInterface<ICommandService>({ executeCommand })
+		));
+		expect(toolbars).toHaveLength(4);
+		expect(toolbars[0].getDomNode()).toHaveClass('visible');
+		const buttons = within(toolbars[1].getDomNode());
+		buttons.getByRole('button', { name: 'Run this cell' }).click();
+		buttons.getByRole('button', { name: 'Run all cells above this cell' }).click();
+		buttons.getByRole('button', { name: 'Run this cell and all cells below' }).click();
+		within(toolbars[0].getDomNode()).getByRole('button', { name: 'Run this cell and all cells below' }).click();
+		expect(executeCommand.mock.calls).toEqual([
+			['quarto.runCurrentCell', 5],
+			['quarto.runCellsAbove', 5],
+			['quarto.runCellsBelow', 3],
+			['quarto.runAllCells'],
+		]);
+	});
+
+	it('centers the full-size toolbar on a short hidden opening fence', () => {
+		const { domNode } = createToolbar(0, new Selection(2, 1, 2, 1), 16);
+		expect(domNode).toHaveStyle({ left: '65px', top: '76px' });
+	});
+
+	it('reveals the header for editing instead of covering it with the toolbar', () => {
+		const { domNode } = createToolbar(0, new Selection(1, 1, 1, 5));
+		expect(domNode).toHaveStyle({ display: 'none' });
+	});
+
+	it('does not place a toolbar on a collapsed opening line', () => {
+		const { domNode } = createToolbar(0, new Selection(2, 1, 2, 1), 0);
+		expect(domNode).toHaveStyle({ display: 'none' });
+	});
 
 	it('retains the execution id after the run finishes', () => {
 		const { toolbar, domNode } = createToolbar();

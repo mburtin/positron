@@ -131,6 +131,16 @@ const configurationRegistry = Registry.as<IConfigurationRegistry>(
 	Extensions.Configuration
 );
 
+// The rounded frame owns the entire fill. Quarto's extra whole-line
+// background starts at column one and extends past the closing fence.
+// The Quarto extension owns this setting and still honors explicit overrides.
+configurationRegistry.registerDefaultConfigurations([{
+	overrides: {
+		'quarto.cells.background.color': 'off',
+		'quarto.cells.options.background': false,
+	},
+}]);
+
 configurationRegistry.registerConfiguration({
 	id: 'quarto',
 	order: 7,

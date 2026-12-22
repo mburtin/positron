@@ -3,6 +3,8 @@
  *  Licensed under the Elastic License 2.0. See LICENSE.txt for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { Registry } from '../../../../../platform/registry/common/platform.js';
+import { Extensions, IConfigurationRegistry } from '../../../../../platform/configuration/common/configurationRegistry.js';
 import { TestConfigurationService } from '../../../../../platform/configuration/test/common/testConfigurationService.js';
 import {
 	POSITRON_QUARTO_INLINE_OUTPUT_KEY,
@@ -87,5 +89,13 @@ describe('usingNativeEmbeddedFeatures', () => {
 			off: false,
 			on: true,
 		});
+	});
+});
+
+describe('Quarto cell backgrounds', () => {
+	it('leaves the fill to the rounded frame instead of painting full lines', () => {
+		const defaults = Registry.as<IConfigurationRegistry>(Extensions.Configuration).getConfigurationDefaultsOverrides();
+		expect(defaults.get('quarto.cells.background.color')?.value).toBe('off');
+		expect(defaults.get('quarto.cells.options.background')?.value).toBe(false);
 	});
 });

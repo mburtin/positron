@@ -1,0 +1,33 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (C) 2026 Posit Software, PBC. All rights reserved.
+ *  Licensed under the Elastic License 2.0. See LICENSE.txt for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+.quarto-source-formatting-toolbar {
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	padding-inline: var(--vscode-spacing-size80);
+	overflow-x: auto;
+	scrollbar-width: none;
+	border-block: 1px solid var(--vscode-editorWidget-border);
+	background-color: var(--vscode-editor-background);
+	color: var(--vscode-editorWidget-foreground);
+}
+
+.quarto-source-formatting-toolbar .actions-container {
+	gap: var(--vscode-spacing-size20);
+}
+
+.quarto-source-formatting-toolbar .action-label.quarto-formatting-menu {
+	display: flex;
+	align-items: center;
+	gap: var(--vscode-spacing-size40);
+	white-space: nowrap;
+}
+
+.quarto-source-formatting-toolbar .action-item:first-child .quarto-formatting-menu {
+	min-width: 105px;
+	justify-content: space-between;
+	box-sizing: border-box;
+}

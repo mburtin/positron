@@ -60,6 +60,10 @@ import './quartoHostCellLanguages.js';
 
 // Import editor action bar menu wiring to ensure it's registered
 import './quartoEditorActionBar.js';
+import './quartoSourceFormattingToolbar.js';
+import './quartoSourceOutline.js';
+import './quartoImagePasteProvider.js';
+import './quartoDivToolbar.js';
 
 // Import the Ask Assistant action to ensure it's registered
 import './QuartoAskAssistantAction.js';

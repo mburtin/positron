@@ -76,6 +76,12 @@ export interface IEditorConfiguration extends IDisposable {
 	 * Set reserved height above.
 	 */
 	setReservedHeight(reservedHeight: number): void;
+	// --- Start Positron ---
+	/**
+	 * Set reserved width on the left.
+	 */
+	setReservedWidth(reservedWidth: number): void;
+	// --- End Positron ---
 	/**
 	 * Set the number of decoration lanes to be rendered in the glyph margin.
 	 */

@@ -54,6 +54,9 @@ export class EditorConfiguration extends Disposable implements IEditorConfigurat
 	private _viewLineCount: number = 1;
 	private _lineNumbersDigitCount: number = 1;
 	private _reservedHeight: number = 0;
+	// --- Start Positron ---
+	private _reservedWidth: number = 0;
+	// --- End Positron ---
 	private _glyphMarginDecorationLaneCount: number = 1;
 	private _targetWindowId: number;
 
@@ -126,7 +129,7 @@ export class EditorConfiguration extends Disposable implements IEditorConfigurat
 		const fontInfo = this._readFontInfo(bareFontInfo);
 		const env: IEnvironmentalOptions = {
 			memory: this._computeOptionsMemory,
-			outerWidth: partialEnv.outerWidth,
+			outerWidth: Math.max(0, partialEnv.outerWidth - this._reservedWidth),
 			outerHeight: partialEnv.outerHeight - this._reservedHeight,
 			fontInfo: fontInfo,
 			extraEditorClassName: partialEnv.extraEditorClassName,
@@ -217,6 +220,16 @@ export class EditorConfiguration extends Disposable implements IEditorConfigurat
 		this._reservedHeight = reservedHeight;
 		this._recomputeOptions();
 	}
+
+	// --- Start Positron ---
+	public setReservedWidth(reservedWidth: number): void {
+		if (this._reservedWidth === reservedWidth) {
+			return;
+		}
+		this._reservedWidth = reservedWidth;
+		this._recomputeOptions();
+	}
+	// --- End Positron ---
 
 	public setGlyphMarginDecorationLaneCount(decorationLaneCount: number): void {
 		if (this._glyphMarginDecorationLaneCount === decorationLaneCount) {

@@ -4,7 +4,6 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { IOverlayWidget, IOverlayWidgetPosition, ICodeEditor } from '../../../../editor/browser/editorBrowser.js';
-import { EditorOption } from '../../../../editor/common/config/editorOptions.js';
 import { Disposable, DisposableStore } from '../../../../base/common/lifecycle.js';
 import { localize } from '../../../../nls.js';
 import { QuartoCodeCell } from '../common/quartoTypes.js';
@@ -17,6 +16,9 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { getWindow } from '../../../../base/browser/dom.js';
 
+/** Like the notebook cell toolbar, a 22px button plus a 1px border on each side. */
+const toolbarHeight = 24;
+
 /** Current execution state of the cell, mirrored onto the toolbar's DOM node. */
 const EXECUTION_STATE_ATTR = 'data-execution-state';
 
@@ -24,7 +26,7 @@ const EXECUTION_STATE_ATTR = 'data-execution-state';
 const EXECUTION_ID_ATTR = 'data-execution-id';
 
 /**
- * A toolbar widget that appears in the upper-right corner of Quarto code cells.
+ * A toolbar widget that appears in the upper-left corner of Quarto code cells.
  * Provides buttons for Run Cell, Run Above, and Run Below actions.
  * Uses an overlay widget for viewport-relative positioning.
  */
@@ -88,6 +90,17 @@ export class QuartoCellToolbar extends Disposable implements IOverlayWidget {
 			this._updatePosition();
 		}));
 
+		this._register(this._editor.onDidChangeViewZones(() => this._updatePosition()));
+		this._register(this._editor.onDidChangeHiddenAreas(() => this._updatePosition()));
+
+		this._register(this._editor.onDidChangeCursorSelection(e => {
+			const line = this._cell.startLine;
+			if (!e.oldSelections || [...e.oldSelections, e.selection, ...e.secondarySelections]
+				.some(s => s.startLineNumber <= line && line <= s.endLineNumber)) {
+				this._updatePosition();
+			}
+		}));
+
 		// Initial position update
 		this._updatePosition();
 	}
@@ -119,28 +132,26 @@ export class QuartoCellToolbar extends Disposable implements IOverlayWidget {
 		const scrollTop = this._editor.getScrollTop();
 		const layoutInfo = this._editor.getLayoutInfo();
 
-		// Calculate vertical position: line top relative to viewport, offset to appear half above
-		const lineHeight = this._editor.getOption(EditorOption.lineHeight);
-		const toolbarHeight = this._domNode.offsetHeight || 26;
-		const verticalOffset = (toolbarHeight - lineHeight) / 2;
-		const top = lineTop - scrollTop - verticalOffset;
-
-		// Calculate horizontal position. Anchor the toolbar's RIGHT edge a fixed
-		// distance inside the content area (clear of the minimap and vertical
-		// scrollbar). Using `right` keeps this gap consistent regardless of the
-		// toolbar's own width, which may not be measured yet on the first layout
-		// pass -- relying on offsetWidth there pushed the toolbar over the scrollbar.
-		const rightOffset = 14;
-		const right = layoutInfo.minimap.minimapWidth + layoutInfo.verticalScrollbarWidth + rightOffset;
-
-		// Check if the toolbar is within the visible viewport
-		const isInViewport = top >= -toolbarHeight && top <= layoutInfo.height;
+		// Use the hidden opening fence itself for the toolbar. Give the
+		// source back the full line when the user edits or selects it.
+		if (this._editor.getSelections()?.some(s => s.startLineNumber <= lineNumber && lineNumber <= s.endLineNumber)) {
+			this._domNode.style.display = 'none';
+			return;
+		}
+		const height = this._editor.getBottomForLineNumber(lineNumber) - lineTop;
+		// A folded or invalid line may have no height. Do not mount a toolbar
+		// over an unrelated row when its cell is not visible.
+		if (height <= 0) {
+			this._domNode.style.display = 'none';
+			return;
+		}
+		const top = lineTop - scrollTop + Math.round((height - toolbarHeight) / 2);
+		const isInViewport = top > -toolbarHeight && top < layoutInfo.height;
 
 		if (isInViewport) {
 			this._domNode.style.display = '';
 			this._domNode.style.top = `${top}px`;
-			this._domNode.style.left = 'auto';
-			this._domNode.style.right = `${right}px`;
+			this._domNode.style.left = `${layoutInfo.contentLeft + 5}px`;
 		} else {
 			this._domNode.style.display = 'none';
 		}
@@ -281,13 +292,13 @@ export class QuartoCellToolbar extends Disposable implements IOverlayWidget {
 		container.className = 'quarto-cell-toolbar';
 		container.setAttribute(EXECUTION_STATE_ATTR, this._executionState);
 
-		// Run/Stop button (rendered first, styled distinctly in green)
+		// Run/Stop button
 		this._runButton = document.createElement('button');
 		this._runButton.className = 'quarto-toolbar-btn quarto-toolbar-run';
 		this._runButton.setAttribute('aria-label', localize('quarto.toolbar.runCell.aria', 'Run this cell'));
 		this._runButton.setAttribute('tabindex', '0');
 		const runIcon = document.createElement('span');
-		runIcon.classList.add(...ThemeIcon.asClassNameArray(Codicon.debugStart));
+		runIcon.classList.add(...ThemeIcon.asClassNameArray(Codicon.play));
 		this._runButton.appendChild(runIcon);
 		this._runButton.addEventListener('click', (e) => {
 			e.stopPropagation();
@@ -375,7 +386,7 @@ export class QuartoCellToolbar extends Disposable implements IOverlayWidget {
 			this._runButton.classList.remove('running');
 			this._runButton.classList.add('queued');
 		} else {
-			icon.classList.add(...ThemeIcon.asClassNameArray(Codicon.debugStart));
+			icon.classList.add(...ThemeIcon.asClassNameArray(Codicon.play));
 			this._runButton.appendChild(icon);
 			this._runButton.setAttribute('aria-label', localize('quarto.toolbar.runCell.aria', 'Run this cell'));
 			this._runButton.classList.remove('running');

@@ -5,6 +5,7 @@
 
 import { Disposable, DisposableStore } from '../../../../base/common/lifecycle.js';
 import { ICodeEditor, IEditorMouseEvent, MouseTargetType } from '../../../../editor/browser/editorBrowser.js';
+import { EditorOption } from '../../../../editor/common/config/editorOptions.js';
 import { IEditorContribution } from '../../../../editor/common/editorCommon.js';
 import { Selection } from '../../../../editor/common/core/selection.js';
 import { ITextModel } from '../../../../editor/common/model.js';
@@ -13,6 +14,7 @@ import { ILogService } from '../../../../platform/log/common/log.js';
 import { IQuartoDocumentModelService } from './quartoDocumentModelService.js';
 import { IQuartoExecutionManager } from '../common/quartoExecutionTypes.js';
 import { QuartoCodeCell, IQuartoDocumentModel, QuartoCellChangeEvent } from '../common/quartoTypes.js';
+import { QuartoCellFrames } from './quartoCellFrames.js';
 import { QuartoCellToolbar } from './quartoCellToolbar.js';
 import { QuartoOutputContribution } from './quartoOutputManager.js';
 import { ICellAssociation, reconcileCellAssociations } from '../common/quartoCellReconciliation.js';
@@ -41,6 +43,7 @@ export class QuartoCellToolbarController extends Disposable implements IEditorCo
 
 	private readonly _toolbars = new Map<string, QuartoCellToolbar>();
 	private readonly _disposables = this._register(new DisposableStore());
+	private _inlineOutputEnabled = false;
 	private _quartoModel: IQuartoDocumentModel | undefined;
 	private _currentCellId: string | undefined;
 	private _mouseCellId: string | undefined;
@@ -67,6 +70,8 @@ export class QuartoCellToolbarController extends Disposable implements IEditorCo
 			this._logService.debug('[QuartoCellToolbarController] Editor model changed');
 			this._onEditorModelChanged();
 		}));
+
+		this._register(this._editor.onDidChangeModelLanguage(() => this._onEditorModelChanged()));
 
 		// Listen for context key changes (feature enabled/disabled)
 		this._register(this._contextKeyService.onDidChangeContext(e => {
@@ -111,43 +116,38 @@ export class QuartoCellToolbarController extends Disposable implements IEditorCo
 		}
 
 		// Check if feature is enabled (context key checks both setting and extension installation)
-		const enabled = this._contextKeyService.getContextKeyValue<boolean>(QUARTO_INLINE_OUTPUT_ENABLED.key) ?? false;
-		if (!enabled) {
-			return;
-		}
-
-		// Respect the user setting controlling whether the cell toolbar is shown.
-		if (!usingQuartoCellToolbar(this._configurationService)) {
-			this._logService.debug('[QuartoCellToolbarController] Cell toolbar disabled by setting');
-			return;
-		}
-
+		this._inlineOutputEnabled = this._contextKeyService.getContextKeyValue<boolean>(QUARTO_INLINE_OUTPUT_ENABLED.key) ?? false;
 		// Check if this is a Quarto or RMarkdown document (by extension or language ID)
 		const uri = model.uri;
 		const languageId = model.getLanguageId();
 		this._logService.debug(`[QuartoCellToolbarController] File path: ${uri.path}, language: ${languageId}`);
-		if (!isQuartoDocument(uri.path, languageId)) {
+		if (!isQuartoDocument(uri.path, languageId) || this._editor.getOption(EditorOption.inDiffEditor)) {
 			this._logService.debug('[QuartoCellToolbarController] Not a Quarto/RMarkdown file, skipping');
 			return;
 		}
 
-		this._logService.debug('[QuartoCellToolbarController] Detected Quarto document, setting up toolbars');
-
-		// Get the Quarto document model
-		this._quartoModel = this._documentModelService.getModel(model);
-		this._logService.debug(`[QuartoCellToolbarController] Got Quarto model, cells: ${this._quartoModel.cells.length}`);
+		const showToolbar = usingQuartoCellToolbar(this._configurationService);
+		// Quarto frames also work without inline execution. Leave plain R Markdown
+		// alone unless it uses the shared inline toolbar.
+		if ((!this._inlineOutputEnabled || !showToolbar) && !uri.path.toLowerCase().endsWith('.qmd') && languageId !== 'quarto') {
+			return;
+		}
+		const quartoModel = this._documentModelService.getModel(model);
+		this._disposables.add(new QuartoCellFrames(this._editor, quartoModel));
+		if (!showToolbar) {
+			return;
+		}
+		this._quartoModel = quartoModel;
 
 		// Record the cell list now, before anything below can start tracking
 		// a toolbar for an individual cell
 		this._previousCells = this._quartoModel.cells;
 
-		// Listen for execution state changes
-		this._disposables.add(this._executionManager.onDidChangeExecutionState((event) => {
-			const toolbar = this._toolbars.get(event.execution.cellId);
-			if (toolbar) {
-				toolbar.setExecutionState(event.execution.state, event.execution.executionId);
-			}
-		}));
+		if (this._inlineOutputEnabled) {
+			this._disposables.add(this._executionManager.onDidChangeExecutionState(({ execution }) => {
+				this._toolbars.get(execution.cellId)?.setExecutionState(execution.state, execution.executionId);
+			}));
+		}
 
 		// Listen for cell changes in the document model
 		this._disposables.add(this._quartoModel.onDidChangeCells((event) => {
@@ -227,9 +227,9 @@ export class QuartoCellToolbarController extends Disposable implements IEditorCo
 				this._keybindingService
 			);
 
-			// Set initial execution state
-			const state = this._executionManager.getExecutionState(cell.id);
-			toolbar.setExecutionState(state);
+			if (this._inlineOutputEnabled) {
+				toolbar.setExecutionState(this._executionManager.getExecutionState(cell.id));
+			}
 
 			this._toolbars.set(cell.id, toolbar);
 			this._logService.debug(`[QuartoCellToolbarController] Toolbar created and added for cell ${cell.id}`);
@@ -339,9 +339,9 @@ export class QuartoCellToolbarController extends Disposable implements IEditorCo
 					this._keybindingService
 				);
 
-				// Set initial execution state
-				const state = this._executionManager.getExecutionState(addedCell.id);
-				toolbar.setExecutionState(state);
+				if (this._inlineOutputEnabled) {
+					toolbar.setExecutionState(this._executionManager.getExecutionState(addedCell.id));
+				}
 
 				this._toolbars.set(addedCell.id, toolbar);
 			}
@@ -551,12 +551,36 @@ export class QuartoCellToolbarController extends Disposable implements IEditorCo
 	}
 
 	/**
+	 * Use Quarto's console commands when inline output is off. As in Quarto's
+	 * CodeLens, pass the zero-based line inside the clicked cell rather than
+	 * relying on the caret, which may be in a different cell.
+	 */
+	private async _runInConsole(cell: QuartoCodeCell, scope: 'cell' | 'above' | 'fromCell'): Promise<void> {
+		this._editor.focus();
+		if (scope === 'fromCell') {
+			// Run Below excludes its anchor. Anchor before the opening fence.
+			// The extension treats line zero as the current cursor position.
+			if (cell.index === 0) {
+				await this._commandService.executeCommand('quarto.runAllCells');
+			} else {
+				await this._commandService.executeCommand('quarto.runCellsBelow', cell.startLine - 2);
+			}
+		} else {
+			const command = scope === 'cell' ? 'quarto.runCurrentCell' : 'quarto.runCellsAbove';
+			await this._commandService.executeCommand(command, cell.codeStartLine - 1);
+		}
+	}
+
+	/**
 	 * Execute a single cell.
 	 */
 	private async _runCell(cell: QuartoCodeCell): Promise<void> {
 		const model = this._editor.getModel();
 		if (!model) {
 			return;
+		}
+		if (!this._inlineOutputEnabled) {
+			return this._runInConsole(cell, 'cell');
 		}
 		const explained = explainUnrunnableCell(cell.language, this._documentModelService.getModel(model), {
 			runtimeStartupService: this._runtimeStartupService,
@@ -603,6 +627,9 @@ export class QuartoCellToolbarController extends Disposable implements IEditorCo
 		if (!model) {
 			return;
 		}
+		if (!this._inlineOutputEnabled) {
+			return this._runInConsole(toolbar.cell, 'above');
+		}
 		const quartoModel = this._documentModelService.getModel(model);
 		const cells = quartoModel.cells;
 		const currentIndex = toolbar.cell.index;
@@ -618,6 +645,9 @@ export class QuartoCellToolbarController extends Disposable implements IEditorCo
 		const model = this._editor.getModel();
 		if (!model) {
 			return;
+		}
+		if (!this._inlineOutputEnabled) {
+			return this._runInConsole(toolbar.cell, 'fromCell');
 		}
 		const quartoModel = this._documentModelService.getModel(model);
 		const cells = quartoModel.cells;
@@ -645,6 +675,17 @@ export class QuartoCellToolbarController extends Disposable implements IEditorCo
 		// The `icon` values are codicon names (without the `codicon-` prefix);
 		// the custom context menu renders them as a leading icon.
 		const entries: CustomContextMenuEntry[] = [
+			new CustomContextMenuItem({
+				label: resolved.model.getLineContent(cell.startLine).slice(3).trimEnd(),
+				disabled: true,
+				onSelected: () => { },
+			}),
+			new CustomContextMenuItem({
+				icon: 'edit',
+				label: localize('quarto.cell.editHeader', "Edit Cell Header…"),
+				onSelected: () => this._editCellHeader(toolbar.cell),
+			}),
+			new CustomContextMenuSeparator(),
 			new CustomContextMenuItem({
 				label: localize('quarto.cell.cut', "Cut Cell"),
 				onSelected: () => this._cutCell(cell),
@@ -724,6 +765,21 @@ export class QuartoCellToolbarController extends Disposable implements IEditorCo
 		}
 		const quartoModel = this._documentModelService.getModel(model);
 		return { model, quartoModel, fresh: quartoModel.getCellById(cell.id) ?? cell };
+	}
+
+	/** Reveal the original header and place the caret just before the closing brace. */
+	private _editCellHeader(cell: QuartoCodeCell): void {
+		const current = this._resolveCellContext(cell);
+		if (!current) {
+			return;
+		}
+		const lineNumber = current.fresh.startLine;
+		const column = current.model.getLineContent(lineNumber).lastIndexOf('}') + 1;
+		if (column > 0) {
+			this._editor.setPosition({ lineNumber, column });
+			this._editor.revealLineInCenterIfOutsideViewport(lineNumber);
+			this._editor.focus();
+		}
 	}
 
 	/**

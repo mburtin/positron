@@ -7,6 +7,7 @@ import { IKeyboardEvent } from '../../base/browser/keyboardEvent.js';
 import { IMouseEvent, IMouseWheelEvent } from '../../base/browser/mouseEvent.js';
 import { IBoundarySashes } from '../../base/browser/ui/sash/sash.js';
 import { Event } from '../../base/common/event.js';
+import { IDisposable } from '../../base/common/lifecycle.js';
 import { MenuId } from '../../platform/actions/common/actions.js';
 import { IContextKeyService } from '../../platform/contextkey/common/contextkey.js';
 import { ServicesAccessor } from '../../platform/instantiation/common/instantiation.js';
@@ -1272,6 +1273,20 @@ export interface ICodeEditor extends editorCommon.IEditor {
 	hasModel(): this is IActiveCodeEditor;
 
 	setBanner(bannerDomNode: HTMLElement | null, height: number): void;
+
+	/**
+	 * Adds a fixed row above the editor contents, independent of the notification banner.
+	 * @internal
+	 */
+	addTopWidget(domNode: HTMLElement, height: number): IDisposable;
+
+	// --- Start Positron ---
+	/**
+	 * Adds a fixed panel to the left of the editor contents, below any top widgets.
+	 * @internal
+	 */
+	addLeftWidget(domNode: HTMLElement, width: number): { updateWidth(width: number): void; dispose(): void };
+	// --- End Positron ---
 
 	/**
 	 * Is called when the model has been set, view state was restored and options are updated.

@@ -1,0 +1,74 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (C) 2026 Posit Software, PBC. All rights reserved.
+ *  Licensed under the Elastic License 2.0. See LICENSE.txt for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+.quarto-div-toolbar {
+	display: inline-flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 3px;
+	padding: 2px 4px;
+	margin-bottom: 2px;
+	background-color: var(--vscode-editorWidget-background);
+	border: 1px solid var(--vscode-editorWidget-border);
+	border-radius: 4px;
+	box-shadow: 0 2px 6px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.16));
+	color: var(--vscode-editorWidget-foreground);
+	font-size: 11px;
+	white-space: nowrap;
+	z-index: 6;
+}
+
+.quarto-div-toolbar .actions-container {
+	gap: 2px;
+	align-items: center;
+}
+
+.quarto-div-toolbar .action-label.separator {
+	width: 1px;
+	height: 14px;
+	margin: 0 3px;
+	padding: 0;
+	border: none;
+	background-color: var(--vscode-editorWidget-border);
+	cursor: default;
+}
+
+.quarto-div-toolbar .action-label.quarto-div-toolbar-menu {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	height: 20px;
+	padding: 0 6px;
+	border-radius: 3px;
+	font-size: 11px;
+	line-height: 20px;
+	white-space: nowrap;
+	color: var(--vscode-editorWidget-foreground);
+}
+
+.quarto-div-toolbar .action-label.quarto-div-toolbar-menu:hover {
+	background-color: var(--vscode-toolbar-hoverBackground);
+}
+
+.quarto-div-toolbar .action-label.quarto-div-toolbar-toggle {
+	display: inline-flex;
+	align-items: center;
+	height: 20px;
+	padding: 0 6px;
+	border-radius: 3px;
+	font-size: 11px;
+	line-height: 20px;
+	white-space: nowrap;
+	color: var(--vscode-editorWidget-foreground);
+}
+
+.quarto-div-toolbar .action-label.quarto-div-toolbar-toggle.checked {
+	background-color: var(--vscode-inputOption-activeBackground);
+	color: var(--vscode-inputOption-activeForeground);
+}
+
+.quarto-div-toolbar .action-label.quarto-div-toolbar-toggle:hover {
+	background-color: var(--vscode-toolbar-hoverBackground);
+}

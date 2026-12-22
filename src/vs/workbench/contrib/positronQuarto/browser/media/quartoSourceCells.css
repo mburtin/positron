@@ -1,0 +1,81 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (C) 2026 Posit Software, PBC. All rights reserved.
+ *  Licensed under the Elastic License 2.0. See LICENSE.txt for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* The overlay sits above Monaco text, selections and diagnostics. Keep the
+ * tint translucent so syntax colors and editing feedback remain visible. */
+.quarto-cell-frames {
+	position: absolute;
+	top: 0;
+	pointer-events: none;
+}
+
+.quarto-cell-frame {
+	position: absolute;
+	width: 100%;
+	box-sizing: border-box;
+	border: 1px solid var(--vscode-positronNotebook-cellBorder);
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--vscode-editor-foreground) 3.5%, transparent);
+}
+
+.quarto-cell-frame.active {
+	border-color: var(--vscode-positronNotebook-cellFocusedBorder);
+}
+
+/* Whole-line decorations use the row width. Monaco gives the active line
+ * its own pixel width, so constrain it to that same row as well. */
+.quarto-source-cells > .monaco-editor .view-overlays > div:has(> .quarto-cell-line) {
+	max-width: var(--quarto-cell-overlay-width);
+}
+
+.quarto-source-cells > .monaco-editor .view-overlays > div:has(> .quarto-cell-line) > .current-line {
+	max-width: 100%;
+}
+
+/* Opacity preserves Monaco's column measurements and mouse hit testing. */
+.quarto-source-cells > .monaco-editor .quarto-cell-fence {
+	opacity: 0;
+}
+
+.quarto-cell-language {
+	position: absolute;
+	top: 4px;
+	right: 11px;
+	width: 16px;
+	height: 16px;
+	background: center / contain no-repeat;
+	opacity: 0.68;
+}
+
+.quarto-cell-language::before {
+	display: block;
+	width: 100%;
+	height: 100%;
+	background: center / contain no-repeat;
+}
+
+
+/* Only the compact source-mode contribution changes the toolbar appearance.
+ * Keep the upstream toolbar stylesheet intact. */
+.quarto-source-cells > .monaco-editor .quarto-cell-toolbar {
+	gap: 4px;
+	padding: 0;
+	background-color: var(--vscode-positronNotebook-actionBarBackground);
+	border-color: var(--vscode-positronNotebook-actionBarBorder);
+	border-radius: 8px;
+}
+
+.quarto-source-cells > .monaco-editor .quarto-cell-toolbar.visible {
+	opacity: 1;
+}
+
+.quarto-source-cells > .monaco-editor .quarto-toolbar-btn {
+	border-radius: 7px;
+}
+
+.quarto-source-cells > .monaco-editor .quarto-toolbar-separator {
+	margin: 4px -2px;
+	background-color: var(--vscode-positronNotebook-actionBarBorder);
+}

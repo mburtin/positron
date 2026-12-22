@@ -11,7 +11,7 @@ import { Color } from '../../../../base/common/color.js';
 import { onUnexpectedError } from '../../../../base/common/errors.js';
 import { Emitter, EmitterOptions, Event, EventDeliveryQueue, createEventDeliveryQueue } from '../../../../base/common/event.js';
 import { hash } from '../../../../base/common/hash.js';
-import { Disposable, DisposableStore, IDisposable, dispose } from '../../../../base/common/lifecycle.js';
+import { Disposable, DisposableStore, IDisposable, dispose, toDisposable } from '../../../../base/common/lifecycle.js';
 import { Schemas } from '../../../../base/common/network.js';
 import './editor.css';
 import { applyFontInfo } from '../../config/domFontInfo.js';
@@ -263,6 +263,12 @@ export class CodeEditorWidget extends Disposable implements editorBrowser.ICodeE
 	private _decorationTypeSubtypes: { [decorationTypeKey: string]: { [subtype: string]: boolean } };
 
 	private _bannerDomNode: HTMLElement | null = null;
+	private _bannerHeight = 0;
+	private _topWidgetsHeight = 0;
+	// --- Start Positron ---
+	private _leftWidgetsWidth = 0;
+	private readonly _leftWidgets = new Set<HTMLElement>();
+	// --- End Positron ---
 
 	private _dropIntoEditorDecorations: EditorDecorationsCollection = this.createDecorationsCollection();
 
@@ -1740,12 +1746,94 @@ export class CodeEditorWidget extends Disposable implements editorBrowser.ICodeE
 		}
 
 		this._bannerDomNode = domNode;
-		this._configuration.setReservedHeight(domNode ? domNodeHeight : 0);
+		this._bannerHeight = domNode ? domNodeHeight : 0;
+		this._configuration.setReservedHeight(this._bannerHeight + this._topWidgetsHeight);
+		// --- Start Positron ---
+		this._updateLeftWidgetsLayout();
+		// --- End Positron ---
 
 		if (this._bannerDomNode) {
 			this._domElement.prepend(this._bannerDomNode);
 		}
 	}
+
+	public addTopWidget(domNode: HTMLElement, height: number): IDisposable {
+		if (this._bannerDomNode?.parentElement === this._domElement) {
+			this._bannerDomNode.after(domNode);
+		} else {
+			this._domElement.prepend(domNode);
+		}
+		this._topWidgetsHeight += height;
+		this._configuration.setReservedHeight(this._bannerHeight + this._topWidgetsHeight);
+		// --- Start Positron ---
+		this._updateLeftWidgetsLayout();
+		// --- End Positron ---
+		return toDisposable(() => {
+			domNode.remove();
+			this._topWidgetsHeight -= height;
+			this._configuration.setReservedHeight(this._bannerHeight + this._topWidgetsHeight);
+			// --- Start Positron ---
+			this._updateLeftWidgetsLayout();
+			// --- End Positron ---
+		});
+	}
+
+	// --- Start Positron ---
+	public addLeftWidget(domNode: HTMLElement, width: number): { updateWidth(width: number): void; dispose(): void } {
+		let currentWidth = width;
+		if (!this._domElement.style.position) {
+			this._domElement.style.position = 'relative';
+		}
+		domNode.style.position = 'absolute';
+		domNode.style.left = `${this._leftWidgetsWidth}px`;
+		domNode.style.top = `${this._bannerHeight + this._topWidgetsHeight}px`;
+		domNode.style.bottom = '0';
+		domNode.style.width = `${currentWidth}px`;
+		this._domElement.appendChild(domNode);
+		this._leftWidgets.add(domNode);
+		this._leftWidgetsWidth += currentWidth;
+		this._configuration.setReservedWidth(this._leftWidgetsWidth);
+		this._updateLeftWidgetsLayout();
+
+		let disposed = false;
+		return {
+			updateWidth: (nextWidth: number) => {
+				if (disposed || nextWidth === currentWidth) {
+					return;
+				}
+				this._leftWidgetsWidth += nextWidth - currentWidth;
+				currentWidth = nextWidth;
+				domNode.style.width = `${currentWidth}px`;
+				this._configuration.setReservedWidth(this._leftWidgetsWidth);
+				this._updateLeftWidgetsLayout();
+			},
+			dispose: () => {
+				if (disposed) {
+					return;
+				}
+				disposed = true;
+				domNode.remove();
+				this._leftWidgets.delete(domNode);
+				this._leftWidgetsWidth -= currentWidth;
+				this._configuration.setReservedWidth(this._leftWidgetsWidth);
+				this._updateLeftWidgetsLayout();
+			}
+		};
+	}
+
+	private _updateLeftWidgetsLayout(): void {
+		const top = this._bannerHeight + this._topWidgetsHeight;
+		let left = 0;
+		for (const widget of this._leftWidgets) {
+			widget.style.top = `${top}px`;
+			widget.style.left = `${left}px`;
+			left += parseFloat(widget.style.width) || 0;
+		}
+		if (this._modelData) {
+			this._modelData.view.domNode.domNode.style.marginLeft = this._leftWidgetsWidth > 0 ? `${this._leftWidgetsWidth}px` : '';
+		}
+	}
+	// --- End Positron ---
 
 	protected _attachModel(model: ITextModel | null): void {
 		if (!model) {
@@ -1893,6 +1981,9 @@ export class CodeEditorWidget extends Disposable implements editorBrowser.ICodeE
 		const [view, hasRealView] = this._createView(viewModel);
 		if (hasRealView) {
 			this._domElement.appendChild(view.domNode.domNode);
+			// --- Start Positron ---
+			view.domNode.domNode.style.marginLeft = this._leftWidgetsWidth > 0 ? `${this._leftWidgetsWidth}px` : '';
+			// --- End Positron ---
 
 			let keys = Object.keys(this._contentWidgets);
 			for (let i = 0, len = keys.length; i < len; i++) {
@@ -2029,9 +2120,7 @@ export class CodeEditorWidget extends Disposable implements editorBrowser.ICodeE
 		if (removeDomNode && this._domElement.contains(removeDomNode)) {
 			removeDomNode.remove();
 		}
-		if (this._bannerDomNode && this._domElement.contains(this._bannerDomNode)) {
-			this._bannerDomNode.remove();
-		}
+		this.setBanner(null, 0);
 		return model;
 	}
 
