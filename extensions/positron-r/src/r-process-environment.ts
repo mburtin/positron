@@ -6,13 +6,15 @@
 import * as vscode from 'vscode';
 import * as positron from 'positron';
 import * as fs from 'fs';
-import { posix, win32 } from 'path';
+import { join, posix, win32 } from 'path';
 import which from 'which';
 import { LOGGER, supervisorApi } from './extension';
 import { PackagerMetadata, RMetadataExtra, isModuleMetadata, isRVersionsMetadata } from './r-installation';
 import { EnvVar, RSession, getEnvVars } from './session';
 import { RSessionManager } from './session-manager';
 import { prepCliEnvVars } from './uri-handler';
+import { EXTENSION_ROOT_DIR } from './constants';
+import { getProjectEnvironmentVariables } from './r-project-environment';
 
 /**
  * How a value combines with any existing value. These are the names of the
@@ -229,6 +231,52 @@ async function getContributedMutations(): Promise<EnvVarMutation[]> {
 		}
 	}
 	return mutations;
+}
+
+/**
+ * Resolve the startup files for one R process. Never publish these as
+ * environment contributions: different documents can use different projects.
+ * Kernels and task terminals receive the contributed environment separately,
+ * so take it into account when deciding whether a startup file is explicit.
+ *
+ * @param directory The process's actual starting directory.
+ * @param environment The process-specific environment (or full spawn env).
+ * @param args Arguments passed to R.
+ * @param includeContributions Whether the process inherits contributions.
+ */
+export async function getRProjectEnvironment(
+	directory: string | undefined,
+	environment: NodeJS.ProcessEnv,
+	args: readonly string[],
+	includeContributions = false,
+): Promise<Record<string, string>> {
+	if (!directory || !vscode.workspace.isTrusted) {
+		return {};
+	}
+	const workspaceFolders = (vscode.workspace.workspaceFolders ?? [])
+		.filter(folder => folder.uri.scheme === 'file')
+		.map(folder => folder.uri.fsPath);
+	if (!workspaceFolders.length) {
+		return {};
+	}
+	let userEnvironment = environment;
+	if (includeContributions) {
+		userEnvironment = { ...process.env };
+		try {
+			applyMutationsToProcessEnv(userEnvironment, await getContributedMutations());
+		} catch (err) {
+			LOGGER.warn(`Could not determine explicit R startup environment: ${err}`);
+			return {};
+		}
+		Object.assign(userEnvironment, environment);
+	}
+	return getProjectEnvironmentVariables({
+		directory,
+		workspaceFolders,
+		userEnvironment,
+		userArguments: args,
+		profileScript: join(EXTENSION_ROOT_DIR, 'resources', 'scripts', 'project-profile.R'),
+	});
 }
 
 /**
@@ -495,12 +543,16 @@ export async function getRuntimeEnvVars(
  * startup script, and interpreter definition, and the variables that come
  * from the R console session itself.
  *
+ * @param directory The process's actual starting directory.
+ * @param args Arguments passed to R.
  * @param session The R session whose R the process runs. Defaults to the last
  *   started session.
  * @returns The environment to spawn with.
  */
 export async function buildRProcessEnv(
-	session: RSession | undefined = RSessionManager.instance.getLastSession()
+	directory: string,
+	args: readonly string[],
+	session: RSession | undefined = RSessionManager.instance.getLastSession(),
 ): Promise<NodeJS.ProcessEnv> {
 	const env: NodeJS.ProcessEnv = { ...process.env };
 
@@ -519,6 +571,9 @@ export async function buildRProcessEnv(
 		await getForwardedSessionEnvVars(),
 		await prepCliEnvVars()
 	);
+
+	// Resolve the target project's startup files, not those of the active console.
+	Object.assign(env, await getRProjectEnvironment(directory, env, args));
 
 	return env;
 }

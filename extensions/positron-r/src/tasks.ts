@@ -5,8 +5,9 @@
 
 import * as vscode from 'vscode';
 import * as os from 'os';
+import * as path from 'path';
 import { RSessionManager } from './session-manager';
-import { getForwardedSessionEnvVars, getRuntimeEnvVars } from './r-process-environment';
+import { getForwardedSessionEnvVars, getRProjectEnvironment, getRuntimeEnvVars } from './r-process-environment';
 import { prepCliEnvVars } from './uri-handler';
 import { getRConfig } from './r-config';
 
@@ -92,16 +93,35 @@ export async function getRPackageTasks(editorFilePath?: string): Promise<vscode.
 	// through shell integration.
 	const moduleEnv = await getRuntimeEnvVars();
 
-	return taskData.map(data => {
+	// A workspace-scoped package task in a single-root workspace starts in
+	// that workspace. In a multi-root workspace the task system chooses the
+	// folder; do not guess a project to inject. For an explicit render target,
+	// start R in the document's folder, like a notebook runtime.
+	const workspaceFolders = vscode.workspace.workspaceFolders;
+	const workspaceDir = workspaceFolders?.length === 1 && workspaceFolders[0].uri.scheme === 'file'
+		? workspaceFolders[0].uri.fsPath : undefined;
+
+	return Promise.all(taskData.map(async data => {
 		const taskEnv = { ...moduleEnv };
 
 		if (data.envVars) {
 			Object.assign(taskEnv, data.envVars);
 		}
 
+		const isRender = data.task === 'r.task.rmarkdownRender';
+		const cwd = isRender && editorFilePath && path.isAbsolute(editorFilePath)
+			? path.dirname(editorFilePath) : workspaceDir;
+		// R CMD INSTALL has its own startup semantics; do not force a profile
+		// on command-mode R. For ordinary R invocations, apply the same
+		// project fallback as kernels and the Test Explorer.
+		if (!('shellArgs' in data)) {
+			Object.assign(taskEnv, await getRProjectEnvironment(cwd, taskEnv, [], true));
+		}
+		const executionOptions = { cwd, env: taskEnv };
+
 		let exec: vscode.ProcessExecution | vscode.ShellExecution;
 
-		if (data.task === 'r.task.rmarkdownRender' && os.platform() === 'win32') {
+		if (isRender && os.platform() === 'win32') {
 			// Using vscode.ProcessExecution gets around some hairy quoting issues on Windows,
 			// specifically encountered with PowerShell.
 			// https://github.com/posit-dev/positron/issues/3816
@@ -111,7 +131,7 @@ export async function getRPackageTasks(editorFilePath?: string): Promise<vscode.
 			exec = new vscode.ProcessExecution(
 				binpath,
 				['--quiet', '--no-restore', '--no-save', '-e', data.rcode],
-				{ env: taskEnv }
+				executionOptions
 			);
 		} else {
 			// The explicit quoting treatment here is motivated by problems on
@@ -124,7 +144,7 @@ export async function getRPackageTasks(editorFilePath?: string): Promise<vscode.
 			exec = new vscode.ShellExecution(
 				{ value: binpath, quoting: vscode.ShellQuoting.Strong },
 				shellArgs,
-				{ env: taskEnv }
+				executionOptions
 			);
 		}
 
@@ -136,5 +156,5 @@ export async function getRPackageTasks(editorFilePath?: string): Promise<vscode.
 			exec,
 			[]
 		);
-	});
+	}));
 }

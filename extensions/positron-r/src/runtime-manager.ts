@@ -572,6 +572,8 @@ export class RRuntimeManager implements positron.LanguageRuntimeManager {
 				rBinaryPath: metadataExtra.binpath,
 				rArchitecture: metadataExtra.arch,
 				packagerMetadata: metadataExtra.packagerMetadata,
+				// Match the supervisor's starting directory, including notebook.workingDirectory.
+				workingDirectory: sessionMetadata.workingDirectory || vscode.workspace.workspaceFolders?.[0]?.uri.fsPath,
 				extraEnv: await this.rigEnvironmentFor(metadataExtra.binpath, sessionMetadata),
 			});
 		const session = new RSession(runtimeMetadata,

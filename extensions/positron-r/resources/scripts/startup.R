@@ -18,3 +18,20 @@ options(cli.hyperlink = TRUE)
 options(cli.hyperlink_run = TRUE)
 options(cli.hyperlink_help = TRUE)
 options(cli.hyperlink_vignette = TRUE)
+
+# R has already read .Renviron, but Ark sources the user and site profiles
+# AFTER this script. Leave the project profile wrapper's variables intact
+# until that wrapper runs. If an explicit profile selected elsewhere takes
+# precedence (for example R_PROFILE_USER set in .Renviron), do not leak the
+# unused fallback variables into child processes.
+local({
+  wrapper <- Sys.getenv("POSITRON_R_PROJECT_PROFILE_SCRIPT")
+  if (!nzchar(wrapper) || !identical(Sys.getenv("R_PROFILE_USER"), wrapper)) {
+    environ <- Sys.getenv("POSITRON_R_PROJECT_ENVIRON")
+    if (nzchar(environ) && identical(Sys.getenv("R_ENVIRON_USER"), environ)) {
+      Sys.unsetenv("R_ENVIRON_USER")
+    }
+    Sys.unsetenv(c("POSITRON_R_PROJECT_ENVIRON", "POSITRON_R_PROJECT_PROFILE",
+                   "POSITRON_R_PROJECT_PROFILE_SCRIPT"))
+  }
+})

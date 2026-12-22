@@ -20,6 +20,7 @@ import { findPixiExe } from './provider-pixi';
 import { LOGGER } from './extension';
 import { collectROptions } from './r-options-settings';
 import { normalizePpmRepo } from './ppm-repo';
+import { getRProjectEnvironment } from './r-process-environment';
 
 /**
  * Set speculative Conda environment variables. While it's preferable to capture
@@ -315,6 +316,8 @@ export async function createJupyterKernelSpec(
 		packagerMetadata?: PackagerMetadata;
 		/** More environment variables for the kernel, such as a rig project's. `r.kernel.env` overrides them. */
 		extraEnv?: Record<string, string>;
+		/** Actual starting directory of the R process. */
+		workingDirectory?: string;
 	}): Promise<JupyterKernelSpec> {
 
 	// Path to the kernel executable
@@ -534,6 +537,13 @@ export async function createJupyterKernelSpec(
 	if (extraArgs) {
 		kernelSpec.argv.push(...extraArgs);
 	}
+
+	// The project's startup files are a fallback, not an interpreter setting.
+	// Keep the kernel's working directory (e.g. the Quarto document's directory)
+	// and let R load the profile during its normal initialization.
+	Object.assign(env, await getRProjectEnvironment(
+		options?.workingDirectory, env, kernelSpec.argv.slice(kernelSpec.argv.indexOf('--') + 1), true,
+	));
 
 	return kernelSpec;
 }

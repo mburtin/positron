@@ -136,7 +136,7 @@ export async function runThatTest(
 	LOGGER.info(`devtools call is:\n${devtoolsCall}`);
 	const wd = testingTools.packageRoot.fsPath;
 	LOGGER.info(`Running devtools call in working directory ${wd}`);
-	const env = await buildRProcessEnv();
+	const env = await buildRProcessEnv(wd, args);
 	let hostFile = '';
 
 	return new Promise<string>((resolve, reject) => {
