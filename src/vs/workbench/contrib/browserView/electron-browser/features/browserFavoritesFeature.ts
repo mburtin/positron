@@ -100,9 +100,14 @@ class FavoriteIndicator extends Disposable {
  * persisted. We can't reliably capture rich metadata for arbitrary pages
  * across reloads, and keeping the model simple avoids stale-display bugs.
  */
+// --- Start Positron ---
+// Export storage key so the Browser sidebar view shares the same workspace favorites.
+export const BROWSER_FAVORITES_STORAGE_KEY = 'workbench.browser.favorites';
+// --- End Positron ---
+
 export class BrowserFavoritesFeature extends BrowserEditorContribution {
 
-	private static readonly STORAGE_KEY = 'workbench.browser.favorites';
+	private static readonly STORAGE_KEY = BROWSER_FAVORITES_STORAGE_KEY;
 
 	private readonly _onDidChangeState = this._register(new Emitter<void>());
 	private _urls = new Set<string>();

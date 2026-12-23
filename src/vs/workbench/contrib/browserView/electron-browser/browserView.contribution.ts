@@ -43,6 +43,10 @@ import './features/browserEditorFindFeature.js';
 import './features/browserSearchFeatures.js';
 import './features/browserTabManagementFeatures.js';
 import './features/browserRemoteFeatures.js';
+// --- Start Positron ---
+// Register the Browser sidebar view with Open Pages and Favorites sections.
+import './features/browserSidebarView.js';
+// --- End Positron ---
 
 Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
 	EditorPaneDescriptor.create(

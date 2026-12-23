@@ -1,0 +1,77 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (C) 2026 Posit Software, PBC. All rights reserved.
+ *  Licensed under the Elastic License 2.0. See LICENSE.txt for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+.browser-sidebar-list .monaco-list-row {
+	cursor: pointer;
+}
+
+.browser-sidebar-item {
+	display: flex;
+	align-items: center;
+	height: 100%;
+	padding-left: 8px;
+	padding-right: 4px;
+	gap: 6px;
+	overflow: hidden;
+}
+
+.browser-sidebar-item-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	height: 16px;
+	flex-shrink: 0;
+}
+
+.browser-sidebar-item-icon img {
+	width: 16px;
+	height: 16px;
+	object-fit: contain;
+}
+
+.browser-sidebar-item-text {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+}
+
+.browser-sidebar-item-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	flex-shrink: 0;
+	max-width: 65%;
+}
+
+.browser-sidebar-item-description {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--vscode-descriptionForeground);
+	font-size: 0.9em;
+	flex: 1;
+	min-width: 0;
+}
+
+.browser-sidebar-item-actions {
+	display: none;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+.browser-sidebar-item-actions.has-persistent-action,
+.monaco-list-row:hover .browser-sidebar-item-actions,
+.monaco-list-row.focused .browser-sidebar-item-actions,
+.monaco-list-row.selected .browser-sidebar-item-actions {
+	display: flex;
+}
+
+.browser-sidebar-item-actions .monaco-action-bar .actions-container {
+	gap: 2px;
+}
