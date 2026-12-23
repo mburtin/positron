@@ -81,6 +81,7 @@ const compilations = [
 	'extensions/positron-notebooks/tsconfig.json',
 	'extensions/positron-notebook-export/tsconfig.json',
 	'extensions/positron-project-documents/tsconfig.json',
+	'extensions/positron-project-tasks/tsconfig.json',
 	'extensions/positron-proxy/tsconfig.json',
 	'extensions/positron-python/tsconfig.json',
 	'extensions/positron-r/tsconfig.json',

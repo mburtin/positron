@@ -2451,6 +2451,12 @@ importers:
         specifier: 22.x
         version: 22.20.7
 
+  extensions/positron-project-tasks:
+    devDependencies:
+      '@types/node':
+        specifier: 22.x
+        version: 22.20.7
+
   extensions/positron-proxy:
     dependencies:
       express:

@@ -1,0 +1,5 @@
+{
+	"displayName": "Positron Project Tasks",
+	"description": "Manage the current project's tasks.",
+	"command.show": "Project Tasks"
+}

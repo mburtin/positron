@@ -25,6 +25,7 @@ import { NavigateBackwardsAction, NavigateForwardAction } from '../editor/editor
 import { PositronActionBarContextProvider } from '../../../../platform/positronActionBar/browser/positronActionBarContext.js';
 import { TopActionBarNewMenu } from './components/topActionBarNewMenu.js';
 import { TopActionBarOpenMenu } from './components/topActionBarOpenMenu.js';
+import { TopActionBarProjectTasks } from './components/topActionBarProjectTasks.js';
 import { TopActionBarCommandCenter } from './components/topActionBarCommandCenter.js';
 import { PositronTopActionBarContextProvider } from './positronTopActionBarContext.js';
 import { TopActionBarCustomFolderMenu } from './components/topActionBarCustomFolderMenu.js';
@@ -150,6 +151,7 @@ export const PositronTopActionBar = (props: PositronTopActionBarProps) => {
 								commandId={EXPLORER_VIEWLET_ID}
 								icon={ThemeIcon.fromId('explorer-view-icon')}
 							/>
+							<TopActionBarProjectTasks />
 							<TopActionBarContributedActions
 								showLeadingSeparator
 								actionGroups={leftActions}

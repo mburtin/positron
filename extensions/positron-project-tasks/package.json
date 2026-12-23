@@ -1,0 +1,35 @@
+{
+	"name": "positron-project-tasks",
+	"displayName": "%displayName%",
+	"description": "%description%",
+	"version": "0.0.1",
+	"publisher": "positron",
+	"private": true,
+	"license": "MIT",
+	"engines": {
+		"vscode": "^1.85.0"
+	},
+	"main": "./out/extension.js",
+	"extensionKind": ["ui"],
+	"enabledApiProposals": ["quickPickSortByLabel"],
+	"activationEvents": ["onStartupFinished"],
+	"capabilities": {
+		"virtualWorkspaces": true,
+		"untrustedWorkspaces": {
+			"supported": true
+		}
+	},
+	"devDependencies": {
+		"@types/node": "22.x"
+	},
+	"contributes": {
+		"commands": [
+			{
+				"command": "positron.projectTasks.show",
+				"title": "%command.show%",
+				"category": "Positron",
+				"icon": "$(checklist)"
+			}
+		]
+	}
+}

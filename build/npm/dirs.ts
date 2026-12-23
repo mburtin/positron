@@ -49,6 +49,7 @@ export const workspaceMembers = [
 	'extensions/positron-notebooks',
 	'extensions/positron-notebook-export',
 	'extensions/positron-project-documents',
+	'extensions/positron-project-tasks',
 	'extensions/positron-r',
 	'extensions/positron-reticulate',
 	'extensions/positron-run-app',
