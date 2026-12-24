@@ -7,14 +7,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 // Other dependencies.
+import { AnchorAlignment, AnchorAxisAlignment } from '../../../../base/browser/ui/contextview/contextview.js';
+import { isMacintosh } from '../../../../base/common/platform.js';
 import { usePositronReactServicesContext } from '../../../../base/browser/positronReactRendererContext.js';
 import { usePositronHoverManager } from '../../../../platform/positronActionBar/browser/usePositronHoverManager.js';
 import { PositronConsoleTabFocused } from '../../../common/contextkeys.js';
-import { IPositronConsoleInstance } from '../../../services/positronConsole/browser/interfaces/positronConsoleService.js';
+import { CONSOLE_TABS_LOCATION_SETTING_ID, IPositronConsoleInstance } from '../../../services/positronConsole/browser/interfaces/positronConsoleService.js';
 import { ConsoleTab } from '../../positronConsole/browser/components/consoleTab.js';
 import { usePositronConsoleContext } from '../../positronConsole/browser/positronConsoleContext.js';
 import { ITerminalGroupService, ITerminalInstance, ITerminalService } from '../../terminal/browser/terminal.js';
-import { IUnifiedSessionsState } from '../common/unifiedSessions.js';
+import { createMoveUnifiedTabsAction, IUnifiedSessionsState } from '../common/unifiedSessions.js';
 import { consoleEntryKey, DropSide, moveEntry, sortEntries, terminalEntryKey, UnifiedEntry } from './unifiedSessionsOrder.js';
 import { UnifiedTerminalTab } from './unifiedTerminalTab.js';
 import { ENTRY_KEY_ATTRIBUTE, useUnifiedTabReorder } from './useUnifiedTabReorder.js';
@@ -143,8 +145,38 @@ export const UnifiedSessionsTabList = (props: UnifiedSessionsTabListProps) => {
 		}
 	};
 
+	const getExtraTabActions = () => {
+		const tabsOnLeft = services.configurationService.getValue<string>(CONSOLE_TABS_LOCATION_SETTING_ID) === 'left';
+		return [createMoveUnifiedTabsAction(tabsOnLeft, id => services.commandService.executeCommand(id))];
+	};
+
+	const showEmptyAreaContextMenu = (x: number, y: number) => {
+		services.contextMenuService.showContextMenu({
+			getActions: getExtraTabActions,
+			getAnchor: () => ({ x, y }),
+			anchorAlignment: AnchorAlignment.LEFT,
+			anchorAxisAlignment: AnchorAxisAlignment.VERTICAL
+		});
+	};
+
+	const handleContextMenu = (e: React.MouseEvent<HTMLDivElement>) => {
+		if (e.target !== e.currentTarget) {
+			return;
+		}
+		e.preventDefault();
+		showEmptyAreaContextMenu(e.clientX, e.clientY);
+	};
+
 	// Move between all of the tabs, console sessions and terminals alike.
 	const handleKeyDown = (e: React.KeyboardEvent) => {
+		if (isMacintosh && e.target === e.currentTarget && ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu')) {
+			e.preventDefault();
+			e.stopPropagation();
+			const rect = e.currentTarget.getBoundingClientRect();
+			showEmptyAreaContextMenu(rect.left, rect.top);
+			return;
+		}
+
 		if (entries.length === 0) {
 			return;
 		}
@@ -220,6 +252,7 @@ export const UnifiedSessionsTabList = (props: UnifiedSessionsTabListProps) => {
 				role='tablist'
 				style={{ height: props.height, width: props.width }}
 				tabIndex={0}
+				onContextMenu={handleContextMenu}
 				onKeyDown={handleKeyDown}
 			>
 				{entries.map(entry => {
@@ -239,6 +272,7 @@ export const UnifiedSessionsTabList = (props: UnifiedSessionsTabListProps) => {
 							{entry.kind === 'console' ?
 								<ConsoleTab
 									canHideTabs={false}
+									extraContextMenuActions={getExtraTabActions}
 									selected={props.selectedTerminal === undefined && positronConsoleContext.activePositronConsoleInstance?.sessionId === entry.console.sessionId}
 									hideSessionName={sessionsWithHiddenName.size > 0}
 									compact={props.compact}

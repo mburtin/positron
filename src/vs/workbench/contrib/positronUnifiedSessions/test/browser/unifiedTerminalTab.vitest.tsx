@@ -5,9 +5,14 @@
 
 import { act, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { IContextMenuDelegate } from '../../../../../base/browser/contextmenu.js';
+import { IAction } from '../../../../../base/common/actions.js';
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { Emitter } from '../../../../../base/common/event.js';
 import Severity from '../../../../../base/common/severity.js';
+import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
+import { TestConfigurationService } from '../../../../../platform/configuration/test/common/testConfigurationService.js';
+import { IContextMenuService } from '../../../../../platform/contextview/browser/contextView.js';
 import { createTestContainer } from '../../../../../test/vitest/positronTestContainer.js';
 import { setupRTLRenderer } from '../../../../../test/vitest/reactTestingLibrary.js';
 import { stubInterface } from '../../../../../test/vitest/stubInterface.js';
@@ -17,7 +22,11 @@ import { ITerminalStatus } from '../../../terminal/common/terminal.js';
 import { UnifiedTerminalTab } from '../../browser/unifiedTerminalTab.js';
 
 describe('UnifiedTerminalTab', () => {
-	const ctx = createTestContainer().withReactServices().build();
+	const showContextMenu = vi.fn<(delegate: IContextMenuDelegate) => void>();
+	const ctx = createTestContainer()
+		.withReactServices()
+		.stub(IContextMenuService, { showContextMenu })
+		.build();
 	const rtl = setupRTLRenderer(() => ctx.reactServices);
 
 	// Emitters are created here, not in the tests, so the stub captures the same ones.
@@ -46,9 +55,10 @@ describe('UnifiedTerminalTab', () => {
 	});
 	const terminalService = stubInterface<ITerminalService>({ safeDisposeTerminal, createTerminal });
 
-	beforeEach(() => {
+	beforeEach(async () => {
 		title = 'zsh';
 		primaryStatus = undefined;
+		await (ctx.get(IConfigurationService) as TestConfigurationService).setUserConfiguration('console.tabs.location', 'right');
 	});
 
 	function renderTab(active = false, compact = false) {
@@ -132,5 +142,36 @@ describe('UnifiedTerminalTab', () => {
 		await user.click(screen.getByRole('button', { name: 'Split Terminal' }));
 		expect(createTerminal).toHaveBeenCalledWith({ location: { parentTerminal: instance } });
 		expect(onSelect).not.toHaveBeenCalled();
+	});
+
+	it('includes Move Tabs Left / Right in the terminal tab context menu', async () => {
+		const executeCommand = vi.spyOn(ctx.reactServices.commandService, 'executeCommand').mockResolvedValue(undefined);
+		const configService = ctx.get(IConfigurationService) as TestConfigurationService;
+		await configService.setUserConfiguration('console.tabs.location', 'right');
+		const user = userEvent.setup();
+		renderTab();
+
+		await user.pointer({ keys: '[MouseRight]', target: screen.getByRole('tab') });
+		let delegate = showContextMenu.mock.calls.at(-1)![0];
+		let actions = delegate.getActions() as IAction[];
+		const moveLeft = actions.find(action => action.label === 'Move Tabs Left');
+		expect(moveLeft).toBeDefined();
+		await act(async () => {
+			await moveLeft!.run();
+		});
+		delegate.onHide?.(false);
+		expect(executeCommand).toHaveBeenCalledWith('positron.unifiedSessions.moveTabsLeft');
+
+		await configService.setUserConfiguration('console.tabs.location', 'left');
+		await user.pointer({ keys: '[MouseRight]', target: screen.getByRole('tab') });
+		delegate = showContextMenu.mock.calls.at(-1)![0];
+		actions = delegate.getActions() as IAction[];
+		const moveRight = actions.find(action => action.label === 'Move Tabs Right');
+		expect(moveRight).toBeDefined();
+		await act(async () => {
+			await moveRight!.run();
+		});
+		delegate.onHide?.(false);
+		expect(executeCommand).toHaveBeenCalledWith('positron.unifiedSessions.moveTabsRight');
 	});
 });

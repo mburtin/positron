@@ -75,6 +75,7 @@ interface ConsoleTabProps {
 	readonly width: number; // The width of the console tab list.
 	readonly selected?: boolean; // Overrides the active console while a terminal is selected.
 	readonly canHideTabs?: boolean;
+	readonly extraContextMenuActions?: () => IAction[];
 	readonly compact?: boolean; // Set when the tab list only has room for icons.
 	readonly hideSessionName: boolean; // Set when any tab has no room for its name.
 	readonly hoverManager: IHoverManager | undefined; // Shared by every tab in the list.
@@ -82,7 +83,7 @@ interface ConsoleTabProps {
 	readonly onChangeSession: (instance: IPositronConsoleInstance) => void;
 }
 
-export const ConsoleTab = ({ positronConsoleInstance, width, compact, selected, canHideTabs = true, hideSessionName, hoverManager, onSessionNameHiddenChange, onChangeSession }: ConsoleTabProps) => {
+export const ConsoleTab = ({ positronConsoleInstance, width, compact, selected, canHideTabs = true, extraContextMenuActions, hideSessionName, hoverManager, onSessionNameHiddenChange, onChangeSession }: ConsoleTabProps) => {
 
 	// Context
 	const services = usePositronReactServicesContext();
@@ -378,18 +379,23 @@ export const ConsoleTab = ({ positronConsoleInstance, width, compact, selected, 
 			}
 		});
 
-		if (canHideTabs) {
+		const extraActions = extraContextMenuActions?.();
+		if (canHideTabs || extraActions?.length) {
 			actions.push(new Separator());
-
-			// Add the hide tabs action
-			actions.push({
-				id: PositronConsoleTabsCommandId.HideTabs,
-				label: consoleHideTabsTitle,
-				tooltip: '',
-				class: undefined,
-				enabled: true,
-				run: () => services.commandService.executeCommand(PositronConsoleTabsCommandId.HideTabs, { focusConsole: true } satisfies IConsoleTabsCommandOptions)
-			});
+			if (extraActions?.length) {
+				actions.push(...extraActions);
+			}
+			if (canHideTabs) {
+				// Add the hide tabs action
+				actions.push({
+					id: PositronConsoleTabsCommandId.HideTabs,
+					label: consoleHideTabsTitle,
+					tooltip: '',
+					class: undefined,
+					enabled: true,
+					run: () => services.commandService.executeCommand(PositronConsoleTabsCommandId.HideTabs, { focusConsole: true } satisfies IConsoleTabsCommandOptions)
+				});
+			}
 		}
 
 		// Show the context menu.

@@ -3,7 +3,9 @@
  *  Licensed under the Elastic License 2.0. See LICENSE.txt for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { IAction } from '../../../../base/common/actions.js';
 import { Event } from '../../../../base/common/event.js';
+import { localize } from '../../../../nls.js';
 import { RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
 
@@ -11,6 +13,42 @@ import { createDecorator } from '../../../../platform/instantiation/common/insta
  * The setting that turns the unified Console and Terminal tab on.
  */
 export const UNIFIED_SESSIONS_ENABLED_KEY = 'console.unifiedTabs';
+
+/**
+ * The IDs of the unified session tab commands.
+ */
+export const enum UnifiedSessionsCommandId {
+	MoveTabsLeft = 'positron.unifiedSessions.moveTabsLeft',
+	MoveTabsRight = 'positron.unifiedSessions.moveTabsRight',
+}
+
+/**
+ * The label of the "Move Tabs Left" item in the unified tab list context menus.
+ */
+export const unifiedMoveTabsLeftTitle = localize('positron.unifiedSessions.moveTabsLeft', "Move Tabs Left");
+
+/**
+ * The label of the "Move Tabs Right" item in the unified tab list context menus.
+ */
+export const unifiedMoveTabsRightTitle = localize('positron.unifiedSessions.moveTabsRight', "Move Tabs Right");
+
+/**
+ * Creates the context menu action that moves the unified session tab list to the opposite side.
+ */
+export function createMoveUnifiedTabsAction(
+	tabsOnLeft: boolean,
+	executeCommand: (id: UnifiedSessionsCommandId) => unknown,
+): IAction {
+	const id = tabsOnLeft ? UnifiedSessionsCommandId.MoveTabsRight : UnifiedSessionsCommandId.MoveTabsLeft;
+	return {
+		id,
+		label: tabsOnLeft ? unifiedMoveTabsRightTitle : unifiedMoveTabsLeftTitle,
+		tooltip: '',
+		class: undefined,
+		enabled: true,
+		run: () => executeCommand(id),
+	};
+}
 
 /**
  * Set in the unified view while it shows a terminal rather than a console session.

@@ -10,12 +10,15 @@ import { KeyboardEvent, MouseEvent, useEffect, useId, useState } from 'react';
 import * as DOM from '../../../../base/browser/dom.js';
 import { localize } from '../../../../nls.js';
 import { usePositronReactServicesContext } from '../../../../base/browser/positronReactRendererContext.js';
+import { Separator } from '../../../../base/common/actions.js';
 import { DisposableStore } from '../../../../base/common/lifecycle.js';
 import Severity from '../../../../base/common/severity.js';
 import { IMenuService, MenuId } from '../../../../platform/actions/common/actions.js';
 import { asCssVariable } from '../../../../platform/theme/common/colorUtils.js';
 import { positronClassNames } from '../../../../base/common/positronUtilities.js';
 import { isMacintosh } from '../../../../base/common/platform.js';
+import { CONSOLE_TABS_LOCATION_SETTING_ID } from '../../../services/positronConsole/browser/interfaces/positronConsoleService.js';
+import { createMoveUnifiedTabsAction } from '../common/unifiedSessions.js';
 import { ITerminalInstance, ITerminalService } from '../../terminal/browser/terminal.js';
 import { UNIFIED_TERMINAL_PANEL_ID } from './unifiedSessionsLayout.js';
 import { openContextMenu } from '../../terminal/browser/terminalContextMenu.js';
@@ -108,7 +111,15 @@ export const UnifiedTerminalTab = (props: UnifiedTerminalTabProps) => {
 		onSelect(instance);
 		const menu = services.instantiationService.invokeFunction(accessor =>
 			accessor.get(IMenuService).createMenu(MenuId.TerminalTabContext, services.contextKeyService));
-		openContextMenu(DOM.getWindow(e.currentTarget), e.nativeEvent, instance, menu, services.contextMenuService);
+		const tabsOnLeft = services.configurationService.getValue<string>(CONSOLE_TABS_LOCATION_SETTING_ID) === 'left';
+		openContextMenu(
+			DOM.getWindow(e.currentTarget),
+			e.nativeEvent,
+			instance,
+			menu,
+			services.contextMenuService,
+			[new Separator(), createMoveUnifiedTabsAction(tabsOnLeft, id => services.commandService.executeCommand(id))]
+		);
 		menu.dispose();
 	};
 
